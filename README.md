@@ -2,9 +2,9 @@
 
 Step inside Vermeer's *The Music Lesson*, walk around the sunlit room, and turn around to see the half he never painted.
 
-[![SCREENSHOT_ALT](screenshot.png)](recordings/demo/CLIP)
+[![The room of The Music Lesson in the browser: a woman at the keyboard, a gentleman beside her, sun on the wall](screenshot.png)](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)
 
-**[▶ Watch the demo](recordings/demo/CLIP)** (LENGTH)
+**[▶ Watch the demo](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)** (0:20)
 
 ## Run it
 
@@ -14,6 +14,8 @@ npm run dev
 ```
 
 Open the address it prints in a browser with a real graphics card. Click **Step inside**. Drag to look, click the floor to walk, or use W A S D. Turn your sound on.
+
+More clips, including a full visit and how it was built, are listed in [recordings/README.md](recordings/README.md).
 
 Things to try: turn round, walk up to the gentleman, press the keys of the virginal, look into the tilted mirror, and go into the dark room at the back.
 
@@ -25,7 +27,7 @@ Things to try: turn round, walk up to the gentleman, press the keys of the virgi
 
 **The dark room.** Some people think Vermeer worked with a camera obscura: a dark box with a lens in the front. If you put a wall behind the solved viewpoint, the lens throws a picture on it that is close to the size of the real canvas. That is the discovery in Philip Steadman's book *Vermeer's Camera*. Go inside and the room appears on the wall, upside down and live. Click it to lay the painting over it.
 
-**The people.** Both figures started as rough AI-made 3D models that looked like wax. I rendered each one flat from the front, back and side, had an image model turn those renders into photographs, and projected the photographs back onto the models. `tools/project_people.py` works out which picture sees which bit of cloth.
+**The people.** Both figures started as rough AI-made 3D models that looked like wax. I rendered each one flat from the front, back and sides, had an image model turn those renders into photographs, and projected the photographs back onto the models. `tools/project_people.py` works out which picture sees which bit of cloth.
 
 **The music.** You are hearing a real Flemish harpsichord, recorded note by note. The page plays Froberger's Suite VII from its notes, places the sound at the instrument, and moves the keys as they are played.
 
