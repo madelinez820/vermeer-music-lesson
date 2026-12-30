@@ -24,6 +24,10 @@ const CLOTH = `float cloth=0.; vec2 slope=vec2(0.); {
   cloth=smoothstep(-.11,-.16,vBody.y)*(1.-skin); vec3 w=pow(abs(normalize(vSide)),vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vBody/.40;
   vec3 t=texture2D(uWeave,q.xy).rgb*w.z+texture2D(uWeave,q.zy).rgb*w.x+texture2D(uWeave,q.xz).rgb*w.y;
   slope=(t.gb-.5)*2.; diffuseColor.rgb*=mix(1.,.50+1.0*t.r,cloth);
+  // hair: fine strands running down the head, bent by the waves already in the colour
+  float hue=(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.004), hair=smoothstep(.30,.48,hue)*(1.-smoothstep(.11,.20,diffuseColor.r))*smoothstep(.004,.012,diffuseColor.r)*step(-.27,vBody.y)*step(length(vBody.xz),.24)*(1.-k);
+  float turn=atan(vBody.x,vBody.z+.03)*26.+sin(vBody.y*38.+vBody.x*20.)*.9+dot(diffuseColor.rgb,vec3(9.)), st=fract(sin(floor(turn*5.))*917.3)*.5+fract(sin(floor(turn*11.+vBody.y*6.))*431.7)*.5;
+  diffuseColor.rgb*=mix(1.,.55+.95*st,hair*.8*clamp(1.4-fwidth(turn)*3.,0.,1.));
   float rim=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))); diffuseColor.rgb+=cloth*.045*rim*rim*rim*(.5+t.r);   // the nap of the wool catches light at the edges
 }`;
 
@@ -53,13 +57,14 @@ ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0
           { float q=max(max(lightMapIrradiance.r,lightMapIrradiance.g),lightMapIrradiance.b); lightMapIrradiance*=1./(1.+max(q-3.4,0.)*.10); }   // paper-white next to the glass, not burnt out
           float shut = step(${(EYE.z + .021).toFixed(3)},vRoom.z)*step(.70,vRoom.x)*step(vRoom.x,2.245)*step(vRoom.y,2.16);
           lightMapIrradiance += vec3(.055,.052,.048)*uSky;   // folds are never quite black
-          lightMapIrradiance *= mix(1.,.012,shut*uDark);`)
+          lightMapIrradiance *= mix(1.,.012,shut*uDark);
+          ${alive ? "vec3 wn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz); float lit=dot(wn,vec3(-.86,.42,.28)); lightMapIrradiance*=mix(.42,1.22,smoothstep(-.75,.75,lit))*mix(vec3(1.06,.97,.88),vec3(1.),smoothstep(-.6,.4,lit));   // the windows are on one side: let faces and folds turn away from them" : ""}`)
         .replace("irradiance += getIBLIrradiance( geometryNormal );", "") + `
         float seen = clamp(dot(lightMapIrradiance,vec3(.3333))*1.6,.0,1.); radiance *= mix(.06,1.,seen);
-        ${mirror ? `if(uFlat>.5){ vec2 fu=vFlat.xy/vFlat.w; float far=clamp(length(cameraPosition-vRoom)*.25,.0,1.); float lod=${mirror.blur.toFixed(2)};
-          vec2 px=1./vec2(textureSize(flatMap,0)); vec3 c=vec3(0.); float w=0.;
-          for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod).rgb; w+=k; }
-          radiance=c/w*2.1; }` : ""}`);
+        ${mirror ? `if(uFlat>.5){ vec2 fu=vFlat.xy/vFlat.w; float lod=${mirror.blur.toFixed(2)};
+          vec2 px=1./vec2(textureSize(flatMap,0)); vec4 c=vec4(0.); float w=0.;
+          for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod); w+=k; }
+          c/=w; radiance=mix(vec3(1.5,1.62,1.75),c.rgb/max(c.a,.01),smoothstep(.0,.12,c.a))*2.1; }   // samples that fall past the foot of a wall do not count` : ""}`);
   };
   m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "");
   return m;
@@ -94,8 +99,9 @@ export class Flat {
     const clip = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
     q.x = (Math.sign(clip.x) + P[8]) / P[0]; q.y = (Math.sign(clip.y) + P[9]) / P[5]; q.z = -1; q.w = (1 + P[10]) / P[14];
     clip.multiplyScalar(2 / clip.dot(q)); P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1; P[14] = clip.w;
-    const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
+    const was = hide.map(o => o.visible), sky = scene.background, alpha = renderer.getClearAlpha(); hide.forEach(o => o.visible = false);
+    if (this.blur) { scene.background = null; renderer.setClearColor(0, 0); }
     renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(null);
-    hide.forEach((o, i) => o.visible = was[i]); return true;
+    hide.forEach((o, i) => o.visible = was[i]); scene.background = sky; renderer.setClearColor(0, alpha); return true;
   }
 }

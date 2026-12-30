@@ -79,6 +79,14 @@ def place(o, M):
     o.data.transform(M); o.data.update(); return o
 def TR(x, y, z, rz=0): return Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, "Z")
 
+def spline(pts, k=5, sharp=()):
+    """A smooth line through the points (Catmull-Rom), with corners kept at the listed indices."""
+    P = [Vector(p) for p in pts]; out = []
+    for i in range(len(P)-1):
+        a, b = P[i], P[i+1]; ta = (b-P[i-1])/2 if i and i not in sharp else b-a; tb = (P[i+2]-a)/2 if i+2 < len(P) and i+1 not in sharp else b-a; L = (b-a).length
+        ta, tb = [t*min(1, L*1.2/max(t.length, 1e-9)) for t in (ta, tb)]
+        for q in range(k): t = q/k; out.append(tuple(a*(2*t**3-3*t*t+1)+ta*(t**3-2*t*t+t)+b*(3*t*t-2*t**3)+tb*(t**3-t*t)))
+    return out+[tuple(P[-1])]
 def lathe(name, prof, m, group, seg=20, M=None, smooth=True):
     """Turn a profile [(radius, height)] on a lathe."""
     bm = bmesh.new(); rings = []

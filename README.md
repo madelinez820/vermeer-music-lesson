@@ -27,6 +27,8 @@ Things to try: turn round, walk up to the gentleman, press the keys of the virgi
 
 **The music.** You are hearing a real Flemish harpsichord, recorded note by note. The page plays Froberger's Suite VII from its notes, places the sound at the instrument, and moves the keys as they are played.
 
+**Slow computers.** The page watches its own speed. If the graphics card cannot keep up, it draws fewer pixels instead of fewer frames.
+
 ## What is real and what is a guess
 
 - What you see from the front follows the painting.
@@ -52,3 +54,19 @@ Things to try: turn round, walk up to the gentleman, press the keys of the virgi
 
 Everything else in the room (the building, furniture, windows, virginal, viol, jug, easels) is modelled by the scripts in `blender/`.
 
+## What inspired it
+
+People are building whole scenes live in the browser at the moment, such as [this black hole flight game](https://www.reddit.com/r/vibecoding/comments/1yrzg8e/) and ["This isn't footage. It's code"](https://www.tiktok.com/@gabrielmalochwy/video/7724453530571967777). I wanted to do it with a place that exists only as a painting.
+
+## What doesn't work yet
+
+- It needs a real graphics card. On built-in graphics the picture gets softer and still runs slowly.
+- The first load is about 100 MB, because the light is stored as pictures.
+- The people breathe and move a little, but they never walk or answer. Up close their hands and sleeves show that they are 3D models.
+- It has been tested only in Chrome on Linux, and never on a phone.
+
+## Three ideas for taking it further
+
+1. Let the light follow a whole day, from grey morning to candles.
+2. Do the same with *The Concert* or *The Art of Painting*, and connect the rooms with a door.
+3. Put a brush in the visitor's hand in the dark room, so they can trace the projection the way Vermeer may have done.

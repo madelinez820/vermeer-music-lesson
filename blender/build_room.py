@@ -28,7 +28,7 @@ mat("blackcloth", "cloth_black.jpg", normal=LN, rough=.95, size=.5)
 mat("canvas", "cloth_canvas.jpg", normal=LN, rough=.9, size=.3)
 mat("whitetile", "marble_white.jpg", rough=.22); mat("blacktile", "marble_black.jpg", rough=.14)
 mat("lead", color=(.045,.047,.05), rough=.5, metal=.6); mat("iron", color=(.03,.028,.027), rough=.55, metal=.7)
-mat("brass", color=(.62,.42,.14), rough=.28, metal=1); mat("silver", color=(.72,.70,.66), rough=.25, metal=1)
+mat("brass", color=(.62,.42,.14), rough=.28, metal=1); mat("silver", color=(.72,.70,.66), rough=.25, metal=1); mat("dullsilver", color=(.40,.385,.35), rough=.34, metal=1)
 mat("faience", color=(.78,.79,.77), rough=.12); mat("bone", color=(.72,.66,.52), rough=.35)
 mat("keyblack", color=(.018,.014,.012), rough=.3); mat("string", color=(.55,.40,.18), rough=.35, metal=.8)
 for n in ["lid","front_left","front_right","keywell","flap","soundboard"]: mat("v_"+n, f"virginal_{n}.jpg", rough=.5)
@@ -262,10 +262,10 @@ if os.path.exists(CACHE) and "resim" not in sys.argv:
 else:
     carpet(); bpy.data.libraries.write(CACHE, {bpy.data.objects["carpet"], bpy.data.objects["carpet_fringe"]})
 jx, jy, jz = 2.21, D(2.87), tz+.030
-lathe("tray", [(0,0),(.10,0),(.145,.008),(.165,.013),(.168,.016),(.145,.012),(.10,.005),(0,.004)], "silver", G, 40, Matrix.Translation((jx,jy,jz-.004)))
-lathe("jug", [(0,0),(.043,0),(.046,.006),(.040,.016),(.043,.028),(.066,.060),(.078,.092),(.079,.112),(.070,.142),(.048,.170),(.036,.190),(.034,.225),(.037,.240),(.034,.243),(.030,.225),(.0,.222)], "faience", G, 40, Matrix.Translation((jx,jy,jz)))
+lathe("tray", [(0,0),(.095,0),(.125,.004),(.158,.013),(.164,.014),(.167,.0165),(.165,.019),(.160,.0185),(.156,.0162),(.150,.0142),(.147,.0148),(.144,.0128),(.125,.0075),(.108,.005),(.100,.0062),(.096,.0045),(0,.004)], "dullsilver", G, 72, Matrix.Translation((jx,jy,jz-.004)))
+lathe("jug", spline([(0,0),(.043,0),(.0465,.006),(.040,.015),(.043,.028),(.064,.060),(.0775,.092),(.0785,.112),(.069,.142),(.048,.170),(.0365,.190),(.034,.222),(.037,.240),(.034,.243),(.030,.225),(.0,.222)], 6, (1,14)), "faience", G, 72, Matrix.Translation((jx,jy,jz)))
 lathe("jug_lid", [(.040,.238),(.041,.246),(.032,.254),(.012,.259),(.007,.268),(.009,.274),(0,.278)], "silver", G, 28, Matrix.Translation((jx,jy,jz)))
-hd = [(.034,.215),(.062,.232),(.088,.222),(.098,.190),(.092,.158),(.074,.136)]; tube("jug_handle", [[(jx+a*.95,jy-a*.3,jz+b) for a, b in hd]], .0085, "faience", G, 3)
+hd = spline([(.034,.215),(.062,.232),(.088,.222),(.098,.190),(.092,.158),(.074,.136)], 5); tube("jug_handle", [[(jx+a*.95,jy-a*.3,jz+b) for a, b in hd]], .0085, "faience", G, 6)
 
 # ------------------------------------------------------------------ blue Spanish chair
 def chair(M, g, bare=False):
@@ -296,7 +296,7 @@ ang = math.atan2(-.32, .47); chair(TR(1.695, D(3.72), 0, ang), G); solid((1.42,1
 
 # ------------------------------------------------------------------ bass viol
 def viol(M, g):
-    prof = [(0,0),(.006,.075),(.025,.135),(.06,.178),(.11,.200),(.17,.203),(.23,.186),(.28,.160),(.315,.138),(.33,.140),(.345,.122),(.38,.112),(.42,.116),(.45,.132),(.462,.150),(.475,.147),(.52,.152),(.56,.142),(.60,.112),(.635,.072),(.66,.040),(.675,.026)]
+    prof = [(0,0),(.006,.075),(.025,.135),(.06,.178),(.11,.200),(.17,.203),(.23,.186),(.28,.160),(.315,.138),(.33,.140),(.345,.122),(.38,.112),(.42,.116),(.45,.132),(.462,.150),(.475,.147),(.52,.152),(.56,.142),(.60,.112),(.635,.072),(.66,.040),(.675,.026)]; prof = spline(prof, 5, (13,18))
     L = []; out = [(w, s) for s, w in prof] + [(-w, s) for s, w in prof[::-1][:-1]]; out = out[1:] if out[0][0] == 0 else out; n = len(out)
     cx, cy = 0, .33; rib = .115
     bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap"); lv = [(1,0),(.985,.004),(.93,.007),(.80,.017),(.6,.028),(.35,.034),(.12,.036)]
@@ -311,6 +311,7 @@ def viol(M, g):
         for l, t in zip(f.loops, ((0,s),(0,s+e),(rib,s+e),(rib,s))): l[uv].uv = (t[0]/.7+.2, t[1]/.7)
         s += e
     bm.faces.new(a[::-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj("vi_ribs", bm, "viol", g, True); o.data.set_sharp_from_angle(angle=.7); L.append(o)
+    L.append(tube("vi_purfling", [[(x*.955, cy+(y-cy)*.955, rib+.0066) for x, y in out+out[:1]]], .0011, "ebony", g, 1))
     c = lambda sx: [(sx*(.082+.022*math.sin(t*math.pi)), .235+.115*t, rib+.0305+.0035*math.sin(t*math.pi)) for t in [i/12 for i in range(13)]]
     L.append(tube("vi_holes", [c(1),c(-1)], .0038, "keyblack", g, 2))
     L.append(box("vi_neck", (-.017,.017), (.655,1.00), (rib+.002,rib+.030), "viol", g, .010, axis=1))
@@ -318,7 +319,12 @@ def viol(M, g):
     L.append(box("vi_peg", (-.020,.020), (1.0,1.17), (rib-.02,rib+.028), "viol", g, .008, axis=1))
     L.append(lathe("vi_scroll", [(0,-.021),(.024,-.021),(.028,-.012),(.024,0),(.028,.012),(.024,.021),(0,.021)], "viol", g, 18, Matrix.Translation((0,1.185,rib-.002)) @ Matrix.Rotation(math.pi/2,4,"Y")))
     for i in range(6): sx = 1 if i % 2 else -1; L.append(lathe("vi_pegs", [(.004,0),(.004,.045),(.011,.050),(.012,.068),(.005,.076),(0,.077)], "ebony", g, 10, Matrix.Translation((0,1.03+i*.021,rib+.006)) @ Matrix.Rotation(sx*math.pi/2,4,"Y")))
-    L.append(box("vi_bridge", (-.052,.052), (.262,.267), (rib+.030,rib+.095), "pine", g, .002)); L.append(box("vi_tail", (-.026,.026), (.02,.185), (rib+.052,rib+.060), "ebony", g, .004, axis=1))
+    def slab(name, pts, t, m, R):
+        bm = bmesh.new(); lo, hi = [[bm.verts.new((x,y,z)) for x, y in pts] for z in (0,t)]; bm.faces.new(lo[::-1]); bm.faces.new(hi); [bm.faces.new((lo[i],lo[(i+1)%len(pts)],hi[(i+1)%len(pts)],hi[i])) for i in range(len(pts))]
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj(name, bm, m, g); uv_box(o); place(o, R); L.append(o)
+    half = [(0,.016),(.016,.013),(.026,0),(.052,0),(.053,.007),(.044,.016),(.047,.034),(.043,.052),(.030,.060),(.015,.0645),(0,.066)]   # a bridge stands on two feet and is arched on top
+    slab("vi_bridge", half+[(-x,y) for x, y in half[::-1][1:-1]], .005, "pine", Matrix.Translation((0,.267,rib+.030)) @ Matrix.Rotation(math.pi/2, 4, "X"))
+    slab("vi_tail", [(-.012,.015),(.012,.015),(.024,.10),(.031,.185),(.018,.192),(0,.194),(-.018,.192),(-.031,.185),(-.024,.10)], .008, "ebony", Matrix.Translation((0,0,rib+.052)))
     L.append(tube("vi_strings", [[(x*.7,.18,rib+.060),(x,.264,rib+.0965),(x*.55,1.0,rib+.054),(x*.4,1.07,rib+.024)] for x in [-.040+.016*i for i in range(6)]], .0009, "string", g, 1))
     L.append(tube("vi_frets", [[(-.031,1.0-.565*(1-2**(-k/12))*1.25,rib+.0495),(.031,1.0-.565*(1-2**(-k/12))*1.25,rib+.0495)] for k in range(1,8)], .0012, "fringe", g, 1))
     for o in L: place(o, M)
@@ -341,7 +347,7 @@ def person(name, x, d, turn, height, faces):
     me.uv_layers[0].name = "UVMap"; m = me.materials[0]; m.name = name
     for n in m.node_tree.nodes:
         if n.type == "TEX_IMAGE": n.image.name = name+"_"+("colour" if "diffuse" in n.image.name else "normal" if "normal" in n.image.name else "rough")
-    r = .32; solid((x-r,x+r), (D(d)-r,D(d)+r), name)
+    r = .32 if name == "woman" else .46; solid((x-r,x+r), (D(d)-r,D(d)+r), name)
 person("woman", 1.505, 4.70, math.pi+.06, 1.64, 100000); person("man", 2.44, 5.13, -math.pi*.30, 1.76, 100000)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "room.blend"), compress=True)
 print("BUILT", len(bpy.data.objects), "objects", sum(len(o.data.polygons) for o in bpy.data.objects), "faces")
