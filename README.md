@@ -4,7 +4,7 @@ Step inside Vermeer's *The Music Lesson*, walk around the sunlit room, and turn 
 
 [![The room of The Music Lesson in the browser: a woman at the keyboard, a gentleman beside her, sun on the wall](screenshot.png)](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)
 
-**[▶ Watch the demo](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)** (0:20)
+**[▶ Watch the demo](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)** (0:21), or [see her hands play](recordings/demo/07-her-hands-play-the-notes-you-hear.mp4) (0:20)
 
 ## Run it
 
@@ -17,17 +17,19 @@ Open the address it prints in a browser with a real graphics card. Click **Step 
 
 More clips, including a full visit and how it was built, are listed in [recordings/README.md](recordings/README.md).
 
-Things to try: turn round, walk up to the gentleman, press the keys of the virginal, look into the tilted mirror, and go into the dark room at the back.
+Things to try: turn round, watch her hands from beside the window, walk up to the gentleman, press the keys of the virginal, look into the tilted mirror, and go into the dark room at the back.
 
 ## How it works
 
 **Finding where Vermeer sat.** The floor is a grid of square marble tiles, so it works like a ruler. `tools/solve_viewpoint.py` takes the tile corners measured off a scan of the painting and solves for the eye that would see them that way. It lands 5.64 m from the far wall and 1.06 m above the floor. The page opens with a camera at that exact spot, so the 3D room sits behind the painting line for line, and the paint can dissolve into it.
 
-**The light.** Blender follows the daylight around the room once and saves it as two sets of pictures: what the sky does, and what the sun does. The browser mixes the two as clouds pass. The mirror, the shiny floor, the haze in the sunbeam, the people's movements and the dark room are all worked out live.
+**The light.** Blender follows the daylight around the room once and saves it as two sets of pictures: what the sky does, and what the sun does. The browser mixes the two as clouds pass. The mirror, the shiny floor, the leaf shadows in the sun, the haze in the sunbeam, the people's movements and the dark room are all worked out live.
 
 **The dark room.** Some people think Vermeer worked with a camera obscura: a dark box with a lens in the front. If you put a wall behind the solved viewpoint, the lens throws a picture on it that is close to the size of the real canvas. That is the discovery in Philip Steadman's book *Vermeer's Camera*. Go inside and the room appears on the wall, upside down and live. Click it to lay the painting over it.
 
 **The people.** Both figures started as rough AI-made 3D models that looked like wax. I rendered each one flat from the front, back and sides, had an image model turn those renders into photographs, and projected the photographs back onto the models. `tools/project_people.py` works out which picture sees which bit of cloth.
+
+**How they move.** The page knows which note comes next, so her hands travel to the keys just before each one and a finger presses it. The rest is layered on in `src/life.js`: breathing, weight moving from foot to foot, heads that turn, eyes that blink and glance, a skirt that follows late, and his fingers keeping time on the lid. Nothing is a recorded loop, so it never repeats exactly.
 
 **The music.** You are hearing a real Flemish harpsichord, recorded note by note. The page plays Froberger's Suite VII from its notes, places the sound at the instrument, and moves the keys as they are played.
 
@@ -66,7 +68,7 @@ People are building whole scenes live in the browser at the moment, such as [thi
 
 - It wants a real graphics card. On the built-in graphics I tried, it ran at about 30 frames a second with a softer picture.
 - The first load is about 63 MB, because the light is stored as pictures.
-- The people breathe and move a little, but they never walk or answer. From some angles very close up, you can tell they are 3D models.
+- The people play, listen and look about, but they never walk or answer. Her fingers bend as a group near the key, not joint by joint. From some angles very close up, you can tell they are 3D models.
 - It has been tested only in Chrome on Linux, and never on a phone.
 
 ## Three ideas for taking it further
