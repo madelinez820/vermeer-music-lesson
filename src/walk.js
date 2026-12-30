@@ -20,11 +20,11 @@ function route(p, q) {
 }
 export class Walker {
   constructor(canvas, camera) {
-    this.cam = camera; this.c = canvas; this.yaw = 0; this.pitch = 0; this.ty = 0; this.tp = 0; this.pos = EYE.clone(); this.vel = new THREE.Vector3(); this.path = []; this.on = false; this.h = EYE.y; this.keys = {}; this.bob = 0; this.moved = 0; this.looked = 0; this.pick = () => null;
+    this.cam = camera; this.c = canvas; this.yaw = 0; this.pitch = 0; this.ty = 0; this.tp = 0; this.pos = EYE.clone(); this.vel = new THREE.Vector3(); this.path = []; this.on = false; this.h = EYE.y; this.keys = {}; this.bob = 0; this.moved = 0; this.looked = 0; this.calm = matchMedia("(prefers-reduced-motion: reduce)").matches; this.pick = () => null;
     let id = null, sx, sy, x0, y0, far;
     canvas.addEventListener("pointerdown", e => { if (!this.on) return; id = e.pointerId; canvas.setPointerCapture(id); x0 = sx = e.clientX; y0 = sy = e.clientY; far = 0; canvas.classList.add("held"); canvas.focus(); });
     canvas.addEventListener("pointermove", e => {
-      if (!this.on) return; if (id !== e.pointerId) { canvas.classList.toggle("floor", !!this.pick(e, true)); return; }
+      if (!this.on) return; if (id !== e.pointerId) { this.over = e; return; }   // looked up once a frame, not once a mouse report
       const k = this.cam.fov * Math.PI / 180 / innerHeight * (innerHeight > innerWidth ? 2.1 : 1.35), dx = e.clientX - sx, dy = e.clientY - sy; sx = e.clientX; sy = e.clientY; far = Math.max(far, Math.hypot(sx - x0, sy - y0));
       if (far > 4) { this.ty += dx * k; this.tp = Math.max(-1.25, Math.min(1.2, this.tp + dy * k)); this.looked += Math.abs(dx * k); }
     });
@@ -35,6 +35,7 @@ export class Walker {
   }
   go(p) { /* not nose to the wall */ p.x = Math.min(WIDE - .6, Math.max(.45, p.x)); p.z = Math.max(.6, p.z); this.path = route(this.pos, p); }
   frame(dt) {
+    if (this.over) { this.c.classList.toggle("floor", !!this.pick(this.over, true)); this.over = null; }
     const k = this.keys, sp = 1.25; if (k.tl) this.ty += dt * 1.5; if (k.tr) this.ty -= dt * 1.5;
     const s = 1 - Math.exp(-dt * 11); this.yaw += (this.ty - this.yaw) * s; this.pitch += (this.tp - this.pitch) * s;
     if (this.on) {
@@ -45,7 +46,7 @@ export class Walker {
       if (!hit(nx, this.pos.z, r) || hit(this.pos.x, this.pos.z, r)) this.pos.x = nx; else this.vel.x = 0; if (!hit(this.pos.x, nz, r) || hit(this.pos.x, this.pos.z, r)) this.pos.z = nz; else this.vel.z = 0;
       const v = Math.hypot(this.vel.x, this.vel.z); this.moved += v * dt; this.bob += v * dt * 4.6;
       const H = inBooth(this.pos) ? 1.22 : 1.58; this.h += (H - this.h) * (1 - Math.exp(-dt * 1.7));
-      this.pos.y = this.h + Math.sin(this.bob) * .010 * Math.min(1, v);
+      this.pos.y = this.h + Math.sin(this.bob) * (this.calm ? 0 : .010) * Math.min(1, v);
     }
     this.cam.position.copy(this.pos); this.cam.rotation.set(this.pitch, this.yaw, 0, "YXZ");
   }

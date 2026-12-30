@@ -66,7 +66,7 @@ People are building whole scenes live in the browser at the moment, such as [thi
 
 ## What doesn't work yet
 
-- It wants a real graphics card. On the built-in graphics I tried, it ran at about 30 frames a second with a softer picture.
+- It wants a real graphics card. On the built-in graphics I tried, it ran at 60 frames a second most of the time, with dips to 30 and a softer picture.
 - The first load is about 63 MB, because the light is stored as pictures.
 - The people play, listen and look about, but they never walk or answer. Her fingers bend as a group near the key, not joint by joint. From some angles very close up, you can tell they are 3D models.
 - It has been tested only in Chrome on Linux, and never on a phone.

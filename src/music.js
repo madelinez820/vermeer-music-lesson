@@ -2,11 +2,9 @@
 import * as THREE from "three";
 export class Music {
   constructor(at) { this.at = at; this.keys = {}; this.next = 0; this.down = []; }
-  async load() { this.score = await (await fetch("music/suite.json")).json(); }
-  async start() {
-    const c = this.ctx = new AudioContext(); this.out = c.createGain(); this.out.gain.value = 0;
-    this.muffle = c.createBiquadFilter(); this.muffle.type = "lowpass"; this.muffle.frequency.value = 500; this.muffle.Q.value = .3;
-    this.pan = new PannerNode(c, { panningModel: "HRTF", distanceModel: "inverse", refDistance: 1.6, rolloffFactor: .8, positionX: this.at.x, positionY: this.at.y, positionZ: this.at.z });
+  /** Unpack the recordings and build the room's echo while the page loads, so the click itself is instant. */
+  async load() {
+    this.score = await (await fetch("music/suite.json")).json(); const c = new OfflineAudioContext(2, 1, 48000);
     // a plastered room with a stone floor: early slaps off the walls, then under a second of tail
     const n = c.sampleRate * 1.3 | 0, ir = c.createBuffer(2, n, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
@@ -14,10 +12,17 @@ export class Music {
       for (let i = 0; i < n; i++) { const t = i / c.sampleRate, k = .55 - .4 * Math.min(t / .8, 1); lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.exp(-6.9 * t / .85) * (t < .012 ? 0 : 1) * .5; }
       for (const [ms, g] of [[9, .5], [14, .42], [19, .36], [27, .3], [34, .22], [47, .16]]) d[(ms + ch * 1.7) * c.sampleRate / 1000 | 0] += g * (ch ? .9 : 1);
     }
-    const verb = new ConvolverNode(c, { buffer: ir }); this.wet = c.createGain(); this.wet.gain.value = .34; this.bus = c.createGain();
+    const got = {}; await Promise.all(Object.entries(this.score.samples).map(async ([k, [f, real]]) => { got[k] = { b: await c.decodeAudioData(await (await fetch("music/" + f)).arrayBuffer()), real }; }));
+    this.ready = got; this.echo = ir;
+  }
+  async start() {
+    const c = this.ctx = new AudioContext({ sampleRate: 48000 }); this.out = c.createGain(); this.out.gain.value = 0;
+    this.muffle = c.createBiquadFilter(); this.muffle.type = "lowpass"; this.muffle.frequency.value = 500; this.muffle.Q.value = .3;
+    this.pan = new PannerNode(c, { panningModel: "HRTF", distanceModel: "inverse", refDistance: 1.6, rolloffFactor: .8, positionX: this.at.x, positionY: this.at.y, positionZ: this.at.z });
+    const verb = new ConvolverNode(c, { buffer: this.echo }); this.wet = c.createGain(); this.wet.gain.value = .34; this.bus = c.createGain();
     this.bus.connect(this.pan).connect(this.muffle); this.bus.connect(verb).connect(this.wet).connect(this.muffle);
     const lim = new DynamicsCompressorNode(c, { threshold: -8, ratio: 6 }); this.muffle.connect(this.out).connect(lim).connect(c.destination);
-    const got = {}; await Promise.all(Object.entries(this.score.samples).map(async ([k, [f, real]]) => { got[k] = { b: await c.decodeAudioData(await (await fetch("music/" + f)).arrayBuffer()), real }; }));
+    const got = this.ready;
     this.samples = got; this.nums = Object.keys(got).map(Number); this.t0 = c.currentTime + .6; this.next = 0;
   }
   play(n, at, d) {

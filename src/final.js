@@ -12,10 +12,10 @@ export const beam = { uniforms: { uSunDir: { value: SUN }, uP: { value: open.map
       return b*step(-.2,p.x); }` };
 export const finish = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false, toneMapped: false,
-  uniforms: { tColor: { value: null }, tDepth: { value: null }, tGlow: { value: null }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: 0 }, uSky: { value: 1 }, uExp: { value: 1 }, uTime: { value: 0 }, uAir: { value: 1 }, tPaint: { value: null }, uMix: { value: 1 }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, ...beam.uniforms },
+  uniforms: { tColor: { value: null }, tDepth: { value: null }, tGlow: { value: null }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: 0 }, uSky: { value: 1 }, uExp: { value: 1 }, uTime: { value: 0 }, uAir: { value: 1 }, uSteps: { value: 28 }, tPaint: { value: null }, uMix: { value: 1 }, uRect: { value: new THREE.Vector4(0, 0, 1, 1) }, ...beam.uniforms },
   vertexShader: "varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}",
   fragmentShader: /* glsl */`
-    varying vec2 vUv; uniform sampler2D tColor,tDepth,tGlow; uniform mat4 uInv; uniform vec3 uCam; uniform sampler2D tPaint; uniform float uMix; uniform vec4 uRect; uniform float uSun,uSky,uExp,uTime,uAir;
+    varying vec2 vUv; uniform sampler2D tColor,tDepth,tGlow; uniform mat4 uInv; uniform vec3 uCam; uniform sampler2D tPaint; uniform float uMix; uniform vec4 uRect; uniform float uSun,uSky,uExp,uTime,uAir,uSteps;
     ${beam.glsl}
     ${LEAVES}
     float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -24,10 +24,10 @@ export const finish = new THREE.ShaderMaterial({
     void main(){
       vec3 c=texture2D(tColor,vUv).rgb; float z=texture2D(tDepth,vUv).r; vec4 w=uInv*vec4(vec3(vUv,z)*2.-1.,1.); vec3 e0=w.xyz/w.w-uCam, ray=e0; float L=min(length(ray),9.); ray=normalize(ray);
       if(uAir>.0){
-        float air=0., j=hash(gl_FragCoord.xy+fract(uTime*7.1)*91.); const int N=28;
-        for(int i=0;i<N;i++){ vec3 p=uCam+ray*L*(float(i)+j)/float(N); if(p.z>${(EYE.z).toFixed(3)}&&p.x<2.26&&p.x>.7) continue; float lit=beam(p); if(lit>.001) air+=lit*leaves(p,uTime)*1.15*(.55+.9*n3(p*2.1+vec3(uTime*.05,-uTime*.03,uTime*.02))); }
+        float air=0., j=hash(gl_FragCoord.xy+fract(uTime*7.1)*91.); float N=uSteps;
+        for(int i=0;i<28;i++){ if(float(i)>=N) break; vec3 p=uCam+ray*L*(float(i)+j)/N; if(p.z>${(EYE.z).toFixed(3)}&&p.x<2.26&&p.x>.7) continue; float lit=beam(p); if(lit>.001) air+=lit*leaves(p,uTime)*1.15*(.55+.9*n3(p*2.1+vec3(uTime*.05,-uTime*.03,uTime*.02))); }
         float ph=.35+.65*pow(max(dot(ray,-uSunDir),0.),3.);
-        c+=vec3(1.,.83,.60)*air*L/float(N)*uSun*ph*.105*uAir;
+        c+=vec3(1.,.83,.60)*air*L/N*uSun*ph*.105*uAir;
         c+=vec3(.62,.72,.85)*uSky*.0045*L*uAir;
       }
       c+=texture2D(tGlow,vUv).rgb*vec3(.150,.142,.132);

@@ -66,8 +66,18 @@ async function load() {
     fragmentShader: "varying vec2 v; uniform float k; void main(){ float x=v.x*46.+sin(v.y*3.)*.5+sin(v.x*17.)*1.6, f=.5+.5*sin(x); gl_FragColor=vec4(vec3(1.,.93,.84)*(.0006+.0016*f*f*f),smoothstep(0.,.35,k)); }" })); drape.position.set(2.232, 1.12, 5.95); drape.rotation.y = -Math.PI / 2; scene.add(drape);   // falls shut behind you
   music.measure(); life = new Life(bodies.woman, bodies.man, music); obscura = new Obscura(painting); scene.add(obscura.screen); motes = dust(); scene.add(motes);
   scene.environment = takeProbe(renderer, scene); scene.background.multiplyScalar(2.3); out.material.color.multiplyScalar(1.35);   // the day outside is far brighter than the room
-  resize(); renderer.compile(scene, camera); $("#enter").textContent = "Step inside"; $("#enter").disabled = false; $("#enter").onclick = go; addEventListener("keydown", e => { if (e.code === "Enter" && !entered) go(); });
+  resize(); await warm(); $("#enter").textContent = "Step inside"; $("#enter").disabled = false; $("#enter").onclick = go; addEventListener("keydown", e => { if (e.code === "Enter" && !entered) go(); });
   if (import.meta.env.DEV) window.__v = { life, bodies, walker, music, light, finish, scene, camera, renderer, obscura, go, get quality() { return quality; }, get sun() { return sun; }, force: {}, set enter(v) { enter = v; } };
+}
+/** Draw every view once behind the painting, so nothing has to be prepared at the moment you step in. */
+async function warm() {
+  scene.traverse(o => { if (o.isMesh && !o.userData.midi && !o.parent?.userData.midi && o !== quad) { o.updateMatrix(); o.matrixAutoUpdate = false; } });   // only the keys ever move
+  await renderer.compileAsync(scene, camera); const on = [obscura.screen.visible, drape.visible];
+  obscura.screen.visible = drape.visible = motes.visible = true; for (const o of scene.children) o.traverse(q => { if (q.isMesh) { q.userData.cull = q.frustumCulled; q.frustumCulled = false; } });
+  for (const flat of [0, 1]) { light.uFlat.value = flat; renderer.setRenderTarget(main); renderer.render(scene, camera); }
+  glass.render(renderer, scene, camera, glass.hide); floor.render(renderer, scene, camera, floor.hide);
+  scene.traverse(q => { if (q.isMesh) q.frustumCulled = q.userData.cull ?? true; }); [obscura.screen.visible, drape.visible] = on; renderer.setRenderTarget(null);
+  const u = finish.uniforms, mix = u.uMix.value; u.uAir.value = 1; u.uMix.value = .5; pass(finish, glow[0]); u.uMix.value = mix; renderer.setRenderTarget(null); await new Promise(requestAnimationFrame);
 }
 function go() { if (entered) return; entered = true; $("#label").classList.add("gone"); setTimeout(() => { $("#label").hidden = true; }, 1000); music.start(); canvas.focus(); }
 
@@ -99,7 +109,7 @@ function resize() {
 }
 addEventListener("resize", resize); resize();
 /** On a slow graphics card, draw fewer pixels instead of fewer frames. */
-function pace(ms) { if (ms > 250 || document.hidden) return; slow += (ms - slow) * .06; if (++frames > 45 && slow > 26 && quality > .45) { quality = Math.max(.45, quality * .8); frames = 0; slow = 16; resize(); } }
+function pace(ms) { if (ms > 400 || document.hidden || enter < .3) return; slow += (Math.min(ms, 80) - slow) * .08; if (++frames > 24 && slow > 26 && quality > .45) { quality = Math.max(.45, quality * (slow > 45 ? .62 : .8)); finish.uniforms.uSteps.value = quality < .7 ? 12 : 28; frames = 0; slow = 16; resize(); } }
 
 const eye = new THREE.Frustum(), inView = o => eye.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsObject(o);
 let last = performance.now();
@@ -131,8 +141,8 @@ renderer.setAnimationLoop(now => {
 let told = 0;
 function guide(inside) {
   if (told === 0 && sinceIn > 1.5) { told = 1; say(matchMedia("(pointer: coarse)").matches ? "Drag to look. Tap the floor to walk." : "Drag to look. Click the floor to walk.", 7); }
-  if (told === 1 && sinceIn > 24 && !inside) { told = 2; if (Math.cos(walker.yaw) > -.2) say("He never painted what is behind you.", 7); }
+  if (told === 1 && sinceIn > 24 && !inside) { told = 2; if (Math.cos(walker.yaw) > -.2) say("He never painted what is behind you", 7); }
   if (told === 2 && !inside && sinceIn > 34 && Math.cos(walker.yaw) < -.3) { told = 2.5; say("The dark box by the window is a room you can enter. Click it.", 8); }
-  if (told < 3 && inside && booth > .9) { told = 3; say("Let your eyes get used to the dark.", 6); setTimeout(() => say("Click the picture to lay the painting over it.", 8), 10000); setTimeout(() => { if (inBooth(camera.position)) say("To leave, click the curtain on your left.", 7); }, 32000); }
+  if (told < 3 && inside && booth > .9) { told = 3; say("Let your eyes get used to the dark", 6); setTimeout(() => say("Click the picture to lay the painting over it", 8), 10000); setTimeout(() => { if (inBooth(camera.position)) say("To leave, click the curtain on your left", 7); }, 32000); }
 }
 load().catch(e => { console.error(e); $("#label").hidden = false; $("#enter").textContent = "The room did not load. Try again"; $("#enter").disabled = false; $("#enter").onclick = () => location.reload(); });

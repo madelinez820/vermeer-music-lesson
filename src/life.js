@@ -1,6 +1,8 @@
 // What makes the two people alive: she plays the notes you hear, they breathe, sway, look about and blink.
 import * as THREE from "three";
 const clamp = THREE.MathUtils.clamp, near = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
+/** Moves like something with weight: eases into the move as well as out of it. */
+class Spring { constructor(x = 0) { this.x = x; this.v = 0; } to(target, w, dt) { const n = Math.ceil(dt / .012), h = dt / n; for (let i = 0; i < n; i++) { this.v += (w * w * (target - this.x) - 2 * w * this.v) * h; this.x += this.v * h; } return this.x; } }
 /** Slow wandering that never repeats: -1 to 1. */
 const drift = (t, s) => (Math.sin(t * .61 + s) + .7 * Math.sin(t * .37 + s * 2.7) + .45 * Math.sin(t * 1.13 + s * 4.1)) / 2.15;
 export const KEYS = 8;
@@ -60,7 +62,7 @@ class Eyes {
 export class Life {
   constructor(woman, man, music) {
     Object.assign(this, { woman, man, music, t: 0, split: 1.49, beat: 0, glance: 0, next: 9, mood: 0, his: 4, ear: 0, seen: 0 });
-    this.eyes = [new Eyes(woman), new Eyes(man)]; this.down = new Map(); this.hands = [{ x: 1.358, at: 1.358, y: 0, v: 0 }, { x: 1.613, at: 1.613, y: 0, v: 0 }];
+    this.looking = new Spring(); this.turning = new Spring(); this.reach = [new Spring(1.358), new Spring(1.613)]; this.eyes = [new Eyes(woman), new Eyes(man)]; this.down = new Map(); this.hands = [{ x: 1.358, at: 1.358, y: 0, v: 0 }, { x: 1.613, at: 1.613, y: 0, v: 0 }];
   }
   /** Each hand goes to the notes it is about to play; the fingers over them press. */
   play(dt) {
@@ -69,7 +71,7 @@ export class Life {
     if (soon.length > 1) { const xs = soon.map(s => s.x), a = Math.min(...xs), b = Math.max(...xs); if (b - a > .10) this.split = near(this.split, clamp((a + b) / 2, 1.41, 1.57), 1.5, dt); }
     this.hands.forEach((h, i) => {
       const mine = soon.filter(s => (s.x < this.split) === (i === 0)), rest = h.x + .010 * drift(this.t, i * 3);
-      const to = mine.length ? clamp(mine.reduce((a, s) => a + s.x, 0) / mine.length, h.x - .095, h.x + .095) : rest, was = h.at; h.at = near(h.at, to, mine.length ? 9 : 2, dt); h.v = near(h.v, Math.abs(h.at - was) / Math.max(dt, .004), 12, dt);
+      const to = mine.length ? clamp(mine.reduce((a, s) => a + s.x, 0) / mine.length, h.x - .095, h.x + .095) : rest, was = h.at; h.at = this.reach[i].to(to, mine.length ? 15 : 4, dt); h.v = near(h.v, Math.abs(h.at - was) / Math.max(dt, .004), 12, dt);
       h.y = near(h.y, .006 + Math.min(.016, h.v * .055) + (mine.length ? 0 : .010), 14, dt);
     });
     if (this.hands[1].at - this.hands[0].at < .125) { const c = (this.hands[0].at + this.hands[1].at) / 2; this.hands[0].at = c - .0625; this.hands[1].at = c + .0625; }
@@ -86,13 +88,13 @@ export class Life {
     const phrase = drift(t * 1.15, 1), e = playing ? 1 : .55; w.uBreath.value = Math.sin(t * 1.55) * .8 + .25 * Math.sin(t * .52);
     w.uHip.value.set(.011 * drift(t * .8, 5) * e, .005 * drift(t * .7, 8)); w.uSway.value.set(near(w.uSway.value.x, .020 * phrase * e + mid * .16, 3, dt), near(w.uSway.value.y, -.010 * this.beat + .010 * drift(t * .9, 2), 6, dt), near(w.uSway.value.z, .045 * drift(t * .85, 3) * e, 3, dt));
     if ((this.next -= dt) < 0) { this.glance = this.glance ? 0 : 1; this.next = this.glance ? 3.5 + Math.random() * 3 : 9 + Math.random() * 9; this.eyes[0].blink(); }
-    const wt = w.uTurn.value; wt.x = near(wt.x, this.glance ? .60 + .03 * drift(t, 4) : .10 * phrase - mid * .9, 2.6, dt); wt.y = near(wt.y, (this.glance ? -.05 : .035 + .02 * drift(t, 6)) + .055 * this.beat, 7, dt); wt.z = near(wt.z, .055 * drift(t * .95, 7) + (this.glance ? .03 : 0), 2.4, dt);
+    const wt = w.uTurn.value; wt.x = this.looking.to(this.glance ? .60 + .03 * drift(t, 4) : .10 * phrase - mid * .9, 4.2, dt); wt.y = near(wt.y, (this.glance ? -.05 : .035 + .02 * drift(t, 6)) + .055 * this.beat, 7, dt); wt.z = near(wt.z, .055 * drift(t * .95, 7) + (this.glance ? .03 : 0), 2.4, dt);
     this.eyes[0].frame(dt, .10);
     // he: listens, nods a little, shifts his weight, and notices you when you come close
     const h = m.uHead.value, dx = visitor.x - h.x, dz = visitor.z - h.z, a = THREE.MathUtils.euclideanModulo(Math.atan2(dx, dz) - m.facing + Math.PI, Math.PI * 2) - Math.PI, sees = !inside && this.seen && Math.hypot(dx, dz) < 2.3 && Math.abs(a) < 1.9;
     if ((this.his -= dt) < 0) { this.his = 4 + Math.random() * 6; this.mood = Math.random() * 3 | 0; this.eyes[1].blink(); }
     const idle = [[0, .03], [.34, .09], [-.30, -.03]][this.mood], mt = m.uTurn.value;   // straight ahead, down at the music, or away
-    mt.x = near(mt.x, sees ? -clamp(a, -.95, .95) + .025 * drift(t, 9) : idle[0] + .05 * drift(t, 9), 2.0, dt); mt.y = near(mt.y, (sees ? .0 : idle[1]) + .040 * this.beat + .018 * drift(t * 1.1, 10), 6, dt); mt.z = near(mt.z, .045 * drift(t * .8, 11) + (sees ? .035 : 0), 1.8, dt);
+    mt.x = this.turning.to(sees ? -clamp(a, -.95, .95) + .025 * drift(t, 9) : idle[0] + .05 * drift(t, 9), 3.6, dt); mt.y = near(mt.y, (sees ? .0 : idle[1]) + .040 * this.beat + .018 * drift(t * 1.1, 10), 6, dt); mt.z = near(mt.z, .045 * drift(t * .8, 11) + (sees ? .035 : 0), 1.8, dt);
     m.uBreath.value = Math.sin(t * 1.27 + 1.1) * .85 + .2 * Math.sin(t * .44); m.uHip.value.set(.013 * drift(t * .55, 12), .008 * drift(t * .5, 13)); m.uSway.value.set(.012 * drift(t * .7, 14), .009 * drift(t * .6, 15), .035 * drift(t * .6, 16));
     m.uSmile.value = near(m.uSmile.value, sees ? .0085 : .001, 1.4, dt); this.eyes[1].frame(dt, sees ? .05 : .16);
     // his fingers keep time on the lid, one after another, for a while and then not
