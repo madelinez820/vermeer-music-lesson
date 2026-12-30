@@ -26,8 +26,8 @@ const pic = f => new THREE.TextureLoader().loadAsync(f).then(t => { t.colorSpace
 // where each body bends, in room metres, and where its face photograph lands
 const bodies = {}, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), faces = {};
 const PEOPLE = {
-  woman: { at: [1.505, .9414], turn: Math.PI + .06, s: 1.64 / 1.90235, bot: -.95107, cx: -.00237, cz: .78958, S: .36145, oval: [.485, .53, .235, .31], skin: [1, .97, .93], head: 1.52, chest: 1.2, hands: [V(1.36, .97, .64), V(1.65, .97, .64)] },
-  man: { at: [2.44, .5114], turn: -Math.PI * .30, s: 1.76 / 1.89417, bot: -.94706, cx: -.01035, cz: .7861, S: .35989, oval: [.45, .51, .25, .36], skin: [.97, .92, .86], head: 1.62, chest: 1.28, hands: [V(9, 9, 9), V(9, 9, 9)] },
+  woman: { at: [1.505, .9414], turn: Math.PI + .06, s: 1.64 / 1.90235, bot: -.95107, cx: -.00237, cz: .78958, S: .36145, oval: [.485, .53, .235, .31], skin: [.80, .80, .79], head: 1.52, chest: 1.2, hands: [V(1.36, .97, .64), V(1.65, .97, .64)] },
+  man: { at: [2.44, .5114], turn: -Math.PI * .30, s: 1.76 / 1.89417, bot: -.94706, cx: -.01035, cz: .7861, S: .35989, oval: [.45, .51, .25, .36], skin: [.70, .71, .71], head: 1.62, chest: 1.28, hands: [V(9, 9, 9), V(9, 9, 9)] },
 };
 function body(n) {
   const p = PEOPLE[n], c = Math.cos(p.turn), k = Math.sin(p.turn), [x, z] = p.at;

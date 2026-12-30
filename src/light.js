@@ -18,9 +18,9 @@ const BODY = `vec3 transformed=position; { vec3 b=position-uFaceA; vBody=vec3(b.
 // The figures' own skin is tinted to match the sharp face laid over it, and their clothes get a real linen weave.
 const CLOTH = `float cloth=0.; vec2 slope=vec2(0.); {
   vec3 c=diffuseColor.rgb; float gr=c.g/max(c.r,.001), skin=smoothstep(.22,.4,c.r)*smoothstep(.80,.70,gr)*smoothstep(.36,.46,gr);
-  diffuseColor.rgb*=mix(vec3(1.),uSkin,skin);
   vec2 f=vBody.xy/uFaceB.z+.5, e=(f-uFaceC.xy)/uFaceC.zw; float k=(1.-smoothstep(.72,1.,length(e)))*smoothstep(.62,.88,vSide.z)*step(uFaceB.w,vBody.z);
   if(k>0.) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(uFace,f).rgb,k);
+  skin=max(skin,k*.9); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.80)*uSkin,skin);   // one tone for face, neck and hands, as dim as the room they stand in
   cloth=smoothstep(-.11,-.16,vBody.y)*(1.-skin); vec3 w=pow(abs(normalize(vSide)),vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vBody/.40;
   vec3 t=texture2D(uWeave,q.xy).rgb*w.z+texture2D(uWeave,q.zy).rgb*w.x+texture2D(uWeave,q.xz).rgb*w.y;
   slope=(t.gb-.5)*2.; diffuseColor.rgb*=mix(1.,.50+1.0*t.r,cloth);
@@ -58,7 +58,7 @@ ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0
           float shut = step(${(EYE.z + .021).toFixed(3)},vRoom.z)*step(.70,vRoom.x)*step(vRoom.x,2.245)*step(vRoom.y,2.16);
           lightMapIrradiance += vec3(.055,.052,.048)*uSky;   // folds are never quite black
           lightMapIrradiance *= mix(1.,.012,shut*uDark);
-          ${alive ? "vec3 wn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz); float lit=dot(wn,vec3(-.86,.42,.28)); lightMapIrradiance*=mix(.42,1.22,smoothstep(-.75,.75,lit))*mix(vec3(1.06,.97,.88),vec3(1.),smoothstep(-.6,.4,lit));   // the windows are on one side: let faces and folds turn away from them" : ""}`)
+          ${alive ? "vec3 wn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz); float lit=dot(wn,vec3(-.86,.42,.28)); lightMapIrradiance*=mix(.40,1.10,smoothstep(-.75,.75,lit));   // the windows are on one side: let faces and folds turn away from them" : ""}`)
         .replace("irradiance += getIBLIrradiance( geometryNormal );", "") + `
         float seen = clamp(dot(lightMapIrradiance,vec3(.3333))*1.6,.0,1.); radiance *= mix(.06,1.,seen);
         ${mirror ? `if(uFlat>.5){ vec2 fu=vFlat.xy/vFlat.w; float lod=${mirror.blur.toFixed(2)};
