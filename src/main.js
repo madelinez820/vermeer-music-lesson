@@ -74,11 +74,11 @@ const hint = $("#hint"); let hints = [], showing = 0;
 function say(t, s) { hint.textContent = t; hint.classList.add("on"); clearTimeout(showing); showing = setTimeout(() => hint.classList.remove("on"), s * 1000); }
 
 const ray = new THREE.Raycaster();
-walker.pick = e => {
+walker.pick = (e, looking) => {   // looking: the mouse only passes over it
   ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
   const h = ray.intersectObjects(scene.children, true).find(q => q.object.visible && q.object.isMesh); if (!h) return null;
-  let o = h.object; while (o && !o.userData.midi) o = o.parent; if (o) { music.press(o.userData.midi); return null; }
-  if (h.object === obscura.screen) { obscura.overlay = !obscura.overlay; return null; }
+  let o = h.object; while (o && !o.userData.midi) o = o.parent; if (o) { if (!looking) music.press(o.userData.midi); return looking; }
+  if (h.object === obscura.screen) { if (!looking) obscura.overlay = !obscura.overlay; return looking; }
   if (!inBooth(camera.position) && h.point.z > EYE.z - .08 && h.point.x > .6 && h.point.x < 2.4 && h.point.y > .1) return new THREE.Vector3(1.42, 0, 5.90);   // the dark room: go round and in
   if (h.object === drape) return new THREE.Vector3(2.7, 0, 5.80);
   return h.point.add(ray.ray.direction.clone().setY(0).normalize().multiplyScalar(h.point.y < .05 ? 0 : -.95));   // walk to the floor you clicked, or stop short of a thing
@@ -145,4 +145,4 @@ function guide(inside) {
   if (told === 2 && !inside && sinceIn > 34 && Math.cos(walker.yaw) < -.3) { told = 2.5; say("The dark box by the window is a room you can enter. Click it.", 8); }
   if (told < 3 && inside && booth > .9) { told = 3; say("Let your eyes get used to the dark.", 6); setTimeout(() => say("Click the picture to lay the painting over it.", 8), 10000); setTimeout(() => { if (inBooth(camera.position)) say("To leave, click the curtain on your left.", 7); }, 32000); }
 }
-load();
+load().catch(e => { console.error(e); $("#label").hidden = false; $("#enter").textContent = "The room did not load. Try again"; $("#enter").disabled = false; $("#enter").onclick = () => location.reload(); });

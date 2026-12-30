@@ -335,7 +335,6 @@ for o in bow: place(o, Matrix.Translation((.93, D(3.50), .172)) @ Matrix.Rotatio
 
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "studio.py")).read())
 
-json.dump({"colliders": colliders, "panes": panes, "room": [W, BACK, H]}, open(os.path.join(os.path.dirname(HERE), "src", "room.json"), "w"))
 # ------------------------------------------------------------------ the two people (meshes from Higgsfield, see README)
 def person(name, x, d, turn, height, faces):
     before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, "assets", name, name+".glb")); new = [o for o in bpy.data.objects if o not in before]
@@ -347,7 +346,8 @@ def person(name, x, d, turn, height, faces):
     me.uv_layers[0].name = "UVMap"; m = me.materials[0]; m.name = name
     for n in m.node_tree.nodes:
         if n.type == "TEX_IMAGE": n.image.name = name+"_"+("colour" if "diffuse" in n.image.name else "normal" if "normal" in n.image.name else "rough")
-    r = .32 if name == "woman" else .46; solid((x-r,x+r), (D(d)-r,D(d)+r), name)
+    r = .42 if name == "woman" else .46; solid((x-r,x+r), (D(d)-r,D(d)+r), name)
 person("woman", 1.505, 4.70, math.pi+.06, 1.64, 100000); person("man", 2.44, 5.13, -math.pi*.30, 1.76, 100000)
+json.dump({"colliders": colliders, "panes": panes, "room": [W, BACK, H]}, open(os.path.join(os.path.dirname(HERE), "src", "room.json"), "w"))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "room.blend"), compress=True)
 print("BUILT", len(bpy.data.objects), "objects", sum(len(o.data.polygons) for o in bpy.data.objects), "faces")
