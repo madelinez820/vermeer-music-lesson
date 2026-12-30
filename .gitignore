@@ -1,0 +1,7 @@
+node_modules
+dist
+*.blend1
+blender/checks
+blender/light
+blender/ready.blend
+__pycache__

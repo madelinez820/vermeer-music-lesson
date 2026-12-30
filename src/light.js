@@ -1,0 +1,100 @@
+// Baked daylight, box-corrected reflections, and flat mirrors.
+import * as THREE from "three";
+import { WIDE, BACK, HIGH, EYE } from "./space.js";
+
+export const light = { uSky: { value: 1 }, uSun: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uFlat: { value: 1 } };
+const probe = { uProbe: { value: new THREE.Vector3(2.0, 1.45, 2.6) } };
+
+// People are never still: breathing, a slow shift of weight, the head following the music, hands on the keys.
+const BODY = `vec3 transformed=position; { vec3 b=position-uFaceA; vBody=vec3(b.x*uFaceB.x-b.z*uFaceB.y,b.y,b.x*uFaceB.y+b.z*uFaceB.x); vSide=vec3(normal.x*uFaceB.x-normal.z*uFaceB.y,normal.y,normal.x*uFaceB.y+normal.z*uFaceB.x);
+  float h=transformed.y, br=sin(uTime*1.45+uHead.x*3.);
+  float chest=exp(-pow((h-uChest.y)/.17,2.)); vec2 out2=transformed.xz-uChest.xz; transformed.xz+=out2*chest*.012*br; transformed.y+=smoothstep(.9,1.3,h)*.0022*br;
+  float lean=smoothstep(.15,1.6,h); transformed.x+=lean*lean*.0065*sin(uTime*.43+uHead.x); transformed.z+=lean*lean*.005*sin(uTime*.31+1.7);
+  float neck=smoothstep(uHead.y-.17,uHead.y-.06,h); float a=neck*(uTurn.x+.045*sin(uTime*.27+uHead.x*2.)+.02*sin(uTime*.71)), t=neck*(uTurn.y+.022*sin(uTime*.9)); vec3 q=transformed-vec3(uHead.x,uHead.y-.1,uHead.z);
+  q.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xz; q.y+=t*q.z; transformed=mix(transformed,q+vec3(uHead.x,uHead.y-.1,uHead.z),neck);
+  float l=exp(-dot(position-uHandL,position-uHandL)/.012), r=exp(-dot(position-uHandR,position-uHandR)/.012);
+  transformed.y+=uTouch*(l*(.006*sin(uTime*7.3)+.004*sin(uTime*11.9))+r*(.006*sin(uTime*8.7+1.)+.004*sin(uTime*13.1))); transformed.x+=uTouch*(l*.012*sin(uTime*1.9)+r*.014*sin(uTime*1.5+2.)); }`;
+
+// The figures' own skin is tinted to match the sharp face laid over it, and their clothes get a real linen weave.
+const CLOTH = `float cloth=0.; vec2 slope=vec2(0.); {
+  vec3 c=diffuseColor.rgb; float gr=c.g/max(c.r,.001), skin=smoothstep(.22,.4,c.r)*smoothstep(.80,.70,gr)*smoothstep(.36,.46,gr);
+  diffuseColor.rgb*=mix(vec3(1.),uSkin,skin);
+  vec2 f=vBody.xy/uFaceB.z+.5, e=(f-uFaceC.xy)/uFaceC.zw; float k=(1.-smoothstep(.72,1.,length(e)))*smoothstep(.34,.72,vSide.z)*step(uFaceB.w,vBody.z);
+  if(k>0.) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(uFace,f).rgb,k);
+  cloth=smoothstep(-.11,-.16,vBody.y)*(1.-skin); vec3 w=pow(abs(normalize(vSide)),vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vBody/.40;
+  vec3 t=texture2D(uWeave,q.xy).rgb*w.z+texture2D(uWeave,q.zy).rgb*w.x+texture2D(uWeave,q.xz).rgb*w.y;
+  slope=(t.gb-.5)*2.; diffuseColor.rgb*=mix(1.,.50+1.0*t.r,cloth);
+  float rim=1.-abs(dot(normalize(vNormal),normalize(vViewPosition))); diffuseColor.rgb+=cloth*.045*rim*rim*rim*(.5+t.r);   // the nap of the wool catches light at the edges
+}`;
+
+/** Swap three's lighting for: two light maps mixed by the clouds, and reflections that line up with the walls. */
+export function daylit(m, sky, sun, { mirror, alive } = {}) {
+  m.lightMap = sky; m.lightMapIntensity = 1; m.envMapIntensity = 1;
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, light, probe, alive ?? {}, { sunMap: { value: sun } }, mirror ? { flatMap: { value: mirror.texture }, flatMatrix: { value: mirror.matrix } } : {});
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vRoom;${mirror ? "varying vec4 vFlat; uniform mat4 flatMatrix;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform vec3 uFaceA; uniform vec4 uFaceB; uniform float uTime,uTouch; uniform vec3 uHead,uChest,uHandL,uHandR; uniform vec2 uTurn;" : ""}`)
+      .replace("#include <begin_vertex>", alive ? BODY : "#include <begin_vertex>").replace("#include <project_vertex>", `#include <project_vertex>\nvRoom=(modelMatrix*vec4(transformed,1.)).xyz;${mirror ? "vFlat=flatMatrix*vec4(vRoom,1.);" : ""}`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vRoom; uniform sampler2D sunMap; uniform float uSky,uSun,uDark; uniform vec3 uProbe;
+      ${mirror ? "varying vec4 vFlat; uniform sampler2D flatMap; uniform float uFlat;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform sampler2D uFace,uWeave; uniform vec4 uFaceB,uFaceC; uniform vec3 uSkin;" : ""}`)
+      .replace("#include <map_fragment>", `#include <map_fragment>
+        ${alive ? CLOTH : ""}`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0.,-uFaceB.y,0.)).xyz+slope.y*(viewMatrix*vec4(0.,1.,0.,0.)).xyz));" : ""}`)
+      .replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+        "reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );",
+        `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
+         { vec3 lo=vec3(-.2,0.,0.), hi=vec3(${WIDE.toFixed(3)},${HIGH.toFixed(3)},${BACK.toFixed(3)});
+           vec3 t=max((hi-vRoom)/reflectVec,(lo-vRoom)/reflectVec); float d=min(min(t.x,t.y),t.z);
+           reflectVec=normalize(vRoom+reflectVec*max(d,0.)-uProbe); }`))
+      .replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps
+        .replace("vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );", "vec2 lu=vec2(vLightMapUv.x,1.-vLightMapUv.y); vec4 lightMapTexel=vec4(texture2D(lightMap,lu).rgb*uSky+texture2D(sunMap,lu).rgb*uSun*vec3(1.75,1.55,1.28),1.);")
+        .replace("vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;", `vec3 lightMapIrradiance = lightMapTexel.rgb * PI;
+          { float q=max(max(lightMapIrradiance.r,lightMapIrradiance.g),lightMapIrradiance.b); lightMapIrradiance*=1./(1.+max(q-3.4,0.)*.10); }   // paper-white next to the glass, not burnt out
+          float shut = step(${(EYE.z + .021).toFixed(3)},vRoom.z)*step(.70,vRoom.x)*step(vRoom.x,2.245)*step(vRoom.y,2.16);
+          lightMapIrradiance *= mix(1.,.012,shut*uDark);`)
+        .replace("irradiance += getIBLIrradiance( geometryNormal );", "") + `
+        float seen = clamp(dot(lightMapIrradiance,vec3(.3333))*1.6,.0,1.); radiance *= mix(.06,1.,seen);
+        ${mirror ? `if(uFlat>.5){ vec2 fu=vFlat.xy/vFlat.w; float far=clamp(length(cameraPosition-vRoom)*.25,.0,1.); float lod=${mirror.blur.toFixed(2)};
+          vec2 px=1./vec2(textureSize(flatMap,0)); vec2 wob=(normal.xy-normalize(vNormal).xy)*.02; vec3 c=vec3(0.); float w=0.;
+          for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+wob+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod).rgb; w+=k; }
+          radiance=c/w; }` : ""}`);
+  };
+  m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "");
+  return m;
+}
+
+/** Photograph the finished room once from inside and use it for every soft reflection. */
+export function takeProbe(renderer, scene) {
+  const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+  const cam = new THREE.CubeCamera(.05, 30, rt); cam.position.copy(probe.uProbe.value); scene.add(cam); cam.update(renderer, scene); scene.remove(cam);
+  const pm = new THREE.PMREMGenerator(renderer), env = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose(); return env;
+}
+
+/** The view from the far side of a flat mirror. */
+export class Flat {
+  constructor(point, normal, size, blur = 0) {
+    this.p = point; this.n = normal.normalize(); this.blur = blur; this.cam = new THREE.PerspectiveCamera(); this.matrix = new THREE.Matrix4();
+    this.rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples: blur ? 0 : 4, generateMipmaps: blur > 0, minFilter: blur > 0 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter });
+    this.texture = this.rt.texture;
+  }
+  resize(w, h) { this.rt.setSize(w, h); }
+  render(renderer, scene, camera, hide) {
+    const pos = camera.getWorldPosition(new THREE.Vector3()), v = this.p.clone().sub(pos);
+    if (v.dot(this.n) > 0) return false;
+    v.reflect(this.n).negate().add(this.p);
+    const rot = new THREE.Matrix4().extractRotation(camera.matrixWorld);
+    const look = new THREE.Vector3(0, 0, -1).applyMatrix4(rot).add(pos), tgt = this.p.clone().sub(look).reflect(this.n).negate().add(this.p), c = this.cam;
+    c.position.copy(v); c.up.set(0, 1, 0).applyMatrix4(rot).reflect(this.n); c.lookAt(tgt); c.updateMatrixWorld();
+    c.projectionMatrix.copy(camera.projectionMatrix); c.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    this.matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    // cut away everything behind the glass
+    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(this.n, this.p).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix.elements;
+    const clip = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
+    q.x = (Math.sign(clip.x) + P[8]) / P[0]; q.y = (Math.sign(clip.y) + P[9]) / P[5]; q.z = -1; q.w = (1 + P[10]) / P[14];
+    clip.multiplyScalar(2 / clip.dot(q)); P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1 - .003; P[14] = clip.w;
+    const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
+    renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(null);
+    hide.forEach((o, i) => o.visible = was[i]); return true;
+  }
+}
