@@ -22,7 +22,7 @@ export class Music {
   }
   play(n, at, d) {
     const c = this.ctx, k = this.nums.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a), s = this.samples[k], src = new AudioBufferSourceNode(c, { buffer: s.b, playbackRate: 2 ** ((n - s.real) / 12) }), g = c.createGain();
-    g.gain.setValueAtTime(1.5, at); g.gain.setValueAtTime(1.5, at + d); g.gain.setTargetAtTime(0, at + d, .055); src.connect(g).connect(this.bus); src.start(at); src.stop(at + d + .6); this.down.push([at - .03, at + d, n]);
+    g.gain.setValueAtTime(1.05, at); g.gain.setValueAtTime(1.05, at + d); g.gain.setTargetAtTime(0, at + d, .055); src.connect(g).connect(this.bus); src.start(at); src.stop(at + d + .6); this.down.push([at - .03, at + d, n]);
   }
   press(n) { if (this.samples) this.play(n, this.ctx.currentTime + .03, .8); }
   /** Broken octave: F sharp and G sharp in the bottom octave share the D and E keys. */

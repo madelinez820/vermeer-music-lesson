@@ -52,13 +52,14 @@ ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0
         .replace("vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;", `vec3 lightMapIrradiance = lightMapTexel.rgb * PI;
           { float q=max(max(lightMapIrradiance.r,lightMapIrradiance.g),lightMapIrradiance.b); lightMapIrradiance*=1./(1.+max(q-3.4,0.)*.10); }   // paper-white next to the glass, not burnt out
           float shut = step(${(EYE.z + .021).toFixed(3)},vRoom.z)*step(.70,vRoom.x)*step(vRoom.x,2.245)*step(vRoom.y,2.16);
+          lightMapIrradiance += vec3(.055,.052,.048)*uSky;   // folds are never quite black
           lightMapIrradiance *= mix(1.,.012,shut*uDark);`)
         .replace("irradiance += getIBLIrradiance( geometryNormal );", "") + `
         float seen = clamp(dot(lightMapIrradiance,vec3(.3333))*1.6,.0,1.); radiance *= mix(.06,1.,seen);
         ${mirror ? `if(uFlat>.5){ vec2 fu=vFlat.xy/vFlat.w; float far=clamp(length(cameraPosition-vRoom)*.25,.0,1.); float lod=${mirror.blur.toFixed(2)};
-          vec2 px=1./vec2(textureSize(flatMap,0)); vec2 wob=(normal.xy-normalize(vNormal).xy)*.02; vec3 c=vec3(0.); float w=0.;
-          for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+wob+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod).rgb; w+=k; }
-          radiance=c/w; }` : ""}`);
+          vec2 px=1./vec2(textureSize(flatMap,0)); vec3 c=vec3(0.); float w=0.;
+          for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod).rgb; w+=k; }
+          radiance=c/w*2.1; }` : ""}`);
   };
   m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "");
   return m;
@@ -92,7 +93,7 @@ export class Flat {
     const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(this.n, this.p).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), P = c.projectionMatrix.elements;
     const clip = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
     q.x = (Math.sign(clip.x) + P[8]) / P[0]; q.y = (Math.sign(clip.y) + P[9]) / P[5]; q.z = -1; q.w = (1 + P[10]) / P[14];
-    clip.multiplyScalar(2 / clip.dot(q)); P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1 - .003; P[14] = clip.w;
+    clip.multiplyScalar(2 / clip.dot(q)); P[2] = clip.x; P[6] = clip.y; P[10] = clip.z + 1; P[14] = clip.w;
     const was = hide.map(o => o.visible); hide.forEach(o => o.visible = false);
     renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, c); renderer.setRenderTarget(null);
     hide.forEach((o, i) => o.visible = was[i]); return true;
