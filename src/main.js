@@ -56,7 +56,9 @@ async function load() {
     if (!seen.has(id)) { const m = o.material.clone(); m.name = o.material.name; for (const t of [m.map, m.normalMap]) if (t) t.anisotropy = 8; if (m.normalMap && /plaster|carpet|blue|canvas/.test(m.name)) m.normalScale.setScalar(1.3); seen.set(id, daylit(m, maps2[part][0], maps2[part][1], { mirror: tile ? floor : null, alive: part === "people" ? body(m.name) : null })); }
     o.material = seen.get(id); if (tile || (part === "shell" && /^blackcloth$/.test(o.material.name))) floor.hide.push(o);   // stone and the joints between
   });
-  const out = new THREE.Mesh(new THREE.PlaneGeometry(13, 16.1), new THREE.MeshBasicMaterial({ map: street, color: new THREE.Color(2.6, 2.6, 2.6), fog: false })); out.rotation.y = Math.PI / 2; out.position.set(-11, 2.1, 3); scene.add(out);
+  const out = new THREE.Mesh(new THREE.PlaneGeometry(13, 16.1), new THREE.MeshBasicMaterial({ map: street, color: new THREE.Color(1.75, 1.75, 1.75), fog: false })); out.rotation.y = Math.PI / 2; out.position.set(-11, 2.1, 3); scene.add(out);
+  // hairline gaps between floor and walls look out on brickwork, not on the sky (the window side stays open)
+  const bricks = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.5, 6.8), [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshBasicMaterial({ color: 0x0b0907, side: THREE.BackSide, visible: i !== 1 }))); bricks.position.set(2.62, 1.55, 3.2); bricks.raycast = () => {}; scene.add(bricks);
   const lid = new THREE.Mesh(new THREE.BoxGeometry(6.2, .1, 7.4), new THREE.MeshBasicMaterial({ color: 0x050403 })); lid.position.set(2.7, 3.24, 3.2); scene.add(lid);   // no daylight between the boards
   const lens = new THREE.Mesh(new THREE.CircleGeometry(.027, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .82, .68) })); lens.position.set(EYE.x, EYE.y, EYE.z + .046); scene.add(lens);   // the lit glass, seen from the dark side
   drape = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.3), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",

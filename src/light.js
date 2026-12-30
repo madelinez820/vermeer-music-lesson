@@ -32,7 +32,18 @@ const CLOTH = `float cloth=0.; vec2 slope=vec2(0.); {
 }`;
 
 /** Swap three's lighting for: two light maps mixed by the clouds, and reflections that line up with the walls. */
+// old tin glaze: cream, not white; thin on the edges, fine cracks, a few pits from the kiln, and never quite flat
+const GRAIN = `vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+  vec3 soft(vec3 p){ vec3 i=floor(p),f=p-i; f=f*f*(3.-2.*f); vec2 e=vec2(0.,1.);
+    return mix(mix(mix(h3(i),h3(i+e.yxx),f.x),mix(h3(i+e.xyx),h3(i+e.yyx),f.x),f.y),mix(mix(h3(i+e.xxy),h3(i+e.yxy),f.x),mix(h3(i+e.xyy),h3(i+e.yyy),f.x),f.y),f.z); }`;
+const GLAZE = `vec3 wave; { vec3 p=vRoom*105.+1.6*soft(vRoom*60.); float a=9.,b=9.; vec3 i=floor(p);
+    for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 c=i+vec3(x,y,z); float d=distance(p,c+h3(c)); if(d<a){b=a;a=d;}else if(d<b)b=d; }
+    float w=fwidth(p.y)+fwidth(p.x)+.02, crack=(1.-smoothstep(.0,.035+w*.5,b-a))*clamp(.05/w,0.,1.);
+    vec3 m=soft(vRoom*17.), n=soft(vRoom*48.); float pit=.7*smoothstep(.79,.90,soft(vRoom*420.).x)*smoothstep(.45,.7,n.y)*clamp(.2/w,0.,1.);
+    diffuseColor.rgb*=mix(vec3(.80,.74,.62),vec3(.95,.93,.87),smoothstep(.25,.75,m.x*.65+n.x*.35)); diffuseColor.rgb*=1.-crack*vec3(.22,.28,.36)*(.35+m.y); diffuseColor.rgb*=1.-pit*vec3(.5,.6,.7);
+    wave=(soft(vRoom*38.)-.5)*.11+(n-.5)*.05; }`;
 export function daylit(m, sky, sun, { mirror, alive } = {}) {
+  const glazed = m.name === "faience";
   m.lightMap = sky; m.lightMapIntensity = 1; m.envMapIntensity = 1;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, light, probe, alive ?? {}, { sunMap: { value: sun } }, mirror ? { flatMap: { value: mirror.texture }, flatMatrix: { value: mirror.matrix } } : {});
@@ -40,11 +51,11 @@ export function daylit(m, sky, sun, { mirror, alive } = {}) {
       .replace("#include <begin_vertex>", alive ? BODY : "#include <begin_vertex>").replace("#include <project_vertex>", `#include <project_vertex>\nvRoom=(modelMatrix*vec4(transformed,1.)).xyz;${mirror ? "vFlat=flatMatrix*vec4(vRoom,1.);" : ""}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
       varying vec3 vRoom; uniform sampler2D sunMap; uniform float uSky,uSun,uDark; uniform vec3 uProbe;
-      ${mirror ? "varying vec4 vFlat; uniform sampler2D flatMap; uniform float uFlat;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform sampler2D uFace,uWeave; uniform vec4 uFaceB,uFaceC; uniform vec3 uSkin;" : ""}`)
+      ${mirror ? "varying vec4 vFlat; uniform sampler2D flatMap; uniform float uFlat;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform sampler2D uFace,uWeave; uniform vec4 uFaceB,uFaceC; uniform vec3 uSkin;" : ""}${glazed ? GRAIN : ""}`)
       .replace("#include <map_fragment>", `#include <map_fragment>
-        ${alive ? CLOTH : ""}`)
+        ${alive ? CLOTH : ""}${glazed ? GLAZE : ""}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0.,-uFaceB.y,0.)).xyz+slope.y*(viewMatrix*vec4(0.,1.,0.,0.)).xyz));" : ""}`)
+${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0.,-uFaceB.y,0.)).xyz+slope.y*(viewMatrix*vec4(0.,1.,0.,0.)).xyz));" : ""}${glazed ? "normal=normalize(normal+(viewMatrix*vec4(wave,0.)).xyz);" : ""}`)
       .replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
         "reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );",
         `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
@@ -66,7 +77,7 @@ ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0
           for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod); w+=k; }
           c/=w; radiance=mix(vec3(1.5,1.62,1.75),c.rgb/max(c.a,.01),smoothstep(.0,.12,c.a))*2.1; }   // samples that fall past the foot of a wall do not count` : ""}`);
   };
-  m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "");
+  m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "")+(glazed ? "glazed" : "");
   return m;
 }
 
