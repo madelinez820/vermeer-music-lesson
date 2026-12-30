@@ -38,7 +38,7 @@ if "glb" in a:
     for m in bpy.data.materials:
         if m.node_tree and m.node_tree.nodes.get("bake"): m.node_tree.nodes.remove(m.node_tree.nodes["bake"])
     for img in bpy.data.images:
-        if img.size[0] > 2048 and "lid" not in img.name and "flap" not in img.name: img.scale(2048, int(img.size[1]*2048/img.size[0]))
+        if img.size[0] > 2048 and not re.search("lid|flap|_colour", img.name): img.scale(2048, int(img.size[1]*2048/img.size[0]))
         if re.search(r"(nor_gl|Rough)", img.name) and img.size[0] > 1024: img.scale(1024, 1024)
     p = os.path.join(PUB, "room.glb")
     bpy.ops.export_scene.gltf(filepath=p, export_format="GLB", use_selection=False, export_apply=True, export_animations=False, export_lights=False, export_cameras=False, export_image_format="WEBP", export_image_quality=86, export_texcoords=True, export_normals=True, export_tangents=False, export_yup=True)

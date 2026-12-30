@@ -19,7 +19,7 @@ const BODY = `vec3 transformed=position; { vec3 b=position-uFaceA; vBody=vec3(b.
 const CLOTH = `float cloth=0.; vec2 slope=vec2(0.); {
   vec3 c=diffuseColor.rgb; float gr=c.g/max(c.r,.001), skin=smoothstep(.22,.4,c.r)*smoothstep(.80,.70,gr)*smoothstep(.36,.46,gr);
   diffuseColor.rgb*=mix(vec3(1.),uSkin,skin);
-  vec2 f=vBody.xy/uFaceB.z+.5, e=(f-uFaceC.xy)/uFaceC.zw; float k=(1.-smoothstep(.72,1.,length(e)))*smoothstep(.34,.72,vSide.z)*step(uFaceB.w,vBody.z);
+  vec2 f=vBody.xy/uFaceB.z+.5, e=(f-uFaceC.xy)/uFaceC.zw; float k=(1.-smoothstep(.72,1.,length(e)))*smoothstep(.62,.88,vSide.z)*step(uFaceB.w,vBody.z);
   if(k>0.) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(uFace,f).rgb,k);
   cloth=smoothstep(-.11,-.16,vBody.y)*(1.-skin); vec3 w=pow(abs(normalize(vSide)),vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vBody/.40;
   vec3 t=texture2D(uWeave,q.xy).rgb*w.z+texture2D(uWeave,q.zy).rgb*w.x+texture2D(uWeave,q.xz).rgb*w.y;
