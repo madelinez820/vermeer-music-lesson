@@ -298,7 +298,7 @@ ang = math.atan2(-.32, .47); chair(TR(1.695, D(3.72), 0, ang), G); solid((1.42,1
 def viol(M, g):
     prof = [(0,0),(.006,.075),(.025,.135),(.06,.178),(.11,.200),(.17,.203),(.23,.186),(.28,.160),(.315,.138),(.33,.140),(.345,.122),(.38,.112),(.42,.116),(.45,.132),(.462,.150),(.475,.147),(.52,.152),(.56,.142),(.60,.112),(.635,.072),(.66,.040),(.675,.026)]; prof = spline(prof, 5, (13,18))
     L = []; out = [(w, s) for s, w in prof] + [(-w, s) for s, w in prof[::-1][:-1]]; out = out[1:] if out[0][0] == 0 else out; n = len(out)
-    cx, cy = 0, .33; rib = .115
+    cx, cy = 0, .33; rib = .084
     bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap"); lv = [(1,0),(.985,.004),(.93,.007),(.80,.017),(.6,.028),(.35,.034),(.12,.036)]
     rings = [[bm.verts.new((x*k, cy+(y-cy)*k, rib+h)) for x, y in out] for k, h in lv]
     fs = [bm.faces.new((a[i],a[(i+1)%n],b[(i+1)%n],b[i])) for a, b in zip(rings,rings[1:]) for i in range(n)]+[bm.faces.new(rings[-1])]

@@ -25,6 +25,8 @@ Things to try: turn round, walk up to the gentleman, press the keys of the virgi
 
 **The dark room.** Some people think Vermeer worked with a camera obscura: a dark box with a lens in the front. If you put a wall behind the solved viewpoint, the lens throws a picture on it that is close to the size of the real canvas. That is the discovery in Philip Steadman's book *Vermeer's Camera*. Go inside and the room appears on the wall, upside down and live. Click it to lay the painting over it.
 
+**The people.** Both figures started as rough AI-made 3D models that looked like wax. I rendered each one flat from the front, back and side, had an image model turn those renders into photographs, and projected the photographs back onto the models. `tools/project_people.py` works out which picture sees which bit of cloth.
+
 **The music.** You are hearing a real Flemish harpsichord, recorded note by note. The page plays Froberger's Suite VII from its notes, places the sound at the instrument, and moves the keys as they are played.
 
 **Slow computers.** The page watches its own speed. If the graphics card cannot keep up, it draws fewer pixels instead of fewer frames.
@@ -50,7 +52,7 @@ Things to try: turn round, walk up to the gentleman, press the keys of the virgi
 | Froberger, Suite VII | [Mutopia](https://www.mutopiaproject.org) 2013/02/21-353 | CC0 |
 | Flemish harpsichord recordings | [Versilian Community Sample Library](https://github.com/sgossner/VCSL) | CC0 |
 | IM Fell DW Pica | [Igino Marini's Fell Types](https://iginomarini.com/fell/) | OFL |
-| The two people: reference pictures, 3D meshes and face close-ups | Made with AI in Higgsfield | Own output |
+| The two people: 3D meshes, and the pictures of their faces, hair, skin and clothes | Made with AI in Higgsfield | Own output |
 
 Everything else in the room (the building, furniture, windows, virginal, viol, jug, easels) is modelled by the scripts in `blender/`.
 
@@ -60,9 +62,9 @@ People are building whole scenes live in the browser at the moment, such as [thi
 
 ## What doesn't work yet
 
-- It needs a real graphics card. On built-in graphics the picture gets softer and still runs slowly.
-- The first load is about 100 MB, because the light is stored as pictures.
-- The people breathe and move a little, but they never walk or answer. Up close their hands and sleeves show that they are 3D models.
+- It wants a real graphics card. On the built-in graphics I tried, it ran at about 30 frames a second with a softer picture.
+- The first load is about 63 MB, because the light is stored as pictures.
+- The people breathe and move a little, but they never walk or answer. From some angles very close up, you can tell they are 3D models.
 - It has been tested only in Chrome on Linux, and never on a phone.
 
 ## Three ideas for taking it further

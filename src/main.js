@@ -94,7 +94,7 @@ function lens(t) {
 }
 function resize() {
   const dpr = Math.min(devicePixelRatio, 2), w = innerWidth, h = innerHeight, q = Math.min(1, Math.sqrt(3.4e6 / (w * h * dpr * dpr))) * quality; vw = Math.round(w * dpr * q); vh = Math.round(h * dpr * q);
-  renderer.setSize(vw, vh, false); main.setSize(vw, vh); glow.forEach(g => g.setSize(vw >> 2, vh >> 2)); floor?.resize(vw >> 1, vh >> 1); glass?.resize(vw * .75 | 0, vh * .75 | 0);
+  renderer.setSize(vw, vh, false); main.setSize(vw, vh); glow.forEach(g => g.setSize(vw >> 2, vh >> 2)); floor?.resize(vw >> 1, vh >> 1); glass?.resize(vw * 1.25 | 0, vh * 1.25 | 0);
 }
 addEventListener("resize", resize); resize();
 /** On a slow graphics card, draw fewer pixels instead of fewer frames. */
