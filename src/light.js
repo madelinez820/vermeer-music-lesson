@@ -1,25 +1,26 @@
 // Baked daylight, box-corrected reflections, and flat mirrors.
 import * as THREE from "three";
-import { WIDE, BACK, HIGH, EYE } from "./space.js";
+import { WIDE, BACK, HIGH, EYE, SUN } from "./space.js";
+import { BODY, BODY_PARS, BODY_NORMAL, FACE_PARS } from "./life.js";
 
 export const light = { uSky: { value: 1 }, uSun: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uFlat: { value: 1 } };
 const probe = { uProbe: { value: new THREE.Vector3(2.0, 1.45, 2.6) } };
 
-// People are never still: breathing, a slow shift of weight, the head following the music, hands on the keys.
-const BODY = `vec3 transformed=position; { vec3 b=position-uFaceA; vBody=vec3(b.x*uFaceB.x-b.z*uFaceB.y,b.y,b.x*uFaceB.y+b.z*uFaceB.x); vSide=vec3(normal.x*uFaceB.x-normal.z*uFaceB.y,normal.y,normal.x*uFaceB.y+normal.z*uFaceB.x);
-  float h=transformed.y, br=sin(uTime*1.45+uHead.x*3.);
-  float chest=exp(-pow((h-uChest.y)/.17,2.)); vec2 out2=transformed.xz-uChest.xz; transformed.xz+=out2*chest*.012*br; transformed.y+=smoothstep(.9,1.3,h)*.0022*br;
-  float lean=smoothstep(.15,1.6,h); transformed.x+=lean*lean*.0065*sin(uTime*.43+uHead.x); transformed.z+=lean*lean*.005*sin(uTime*.31+1.7);
-  float neck=smoothstep(uHead.y-.17,uHead.y-.06,h); float a=neck*(uTurn.x+.045*sin(uTime*.27+uHead.x*2.)+.02*sin(uTime*.71)), t=neck*(uTurn.y+.022*sin(uTime*.9)); vec3 q=transformed-vec3(uHead.x,uHead.y-.1,uHead.z);
-  q.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xz; q.y+=t*q.z; transformed=mix(transformed,q+vec3(uHead.x,uHead.y-.1,uHead.z),neck);
-  float l=exp(-dot(position-uHandL,position-uHandL)/.012), r=exp(-dot(position-uHandR,position-uHandR)/.012);
-  transformed.y+=uTouch*(l*(.006*sin(uTime*7.3)+.004*sin(uTime*11.9))+r*(.006*sin(uTime*8.7+1.)+.004*sin(uTime*13.1))); transformed.x+=uTouch*(l*.012*sin(uTime*1.9)+r*.014*sin(uTime*1.5+2.)); }`;
+// A tree outside the windows: its leaves break up the sun wherever it lands, softer the further it has come.
+export const LEAVES = `float lh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+  float ln(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(lh(i),lh(i+vec2(1.,0.)),f.x),mix(lh(i+vec2(0.,1.)),lh(i+1.),f.x),f.y); }
+  float leaves(vec3 p,float t){ vec3 s=vec3(${SUN.x.toFixed(4)},${SUN.y.toFixed(4)},${SUN.z.toFixed(4)}); vec2 w=(p-s*(p.x/s.x)).zy, gust=vec2(sin(t*.53)+.5*sin(t*1.31+1.),.6*sin(t*.71+2.))*(.5+.5*sin(t*.17));
+    vec2 a=w*3.1+gust*.10, b=w*7.3+gust*.30+.10*vec2(sin(t*1.9+w.y*5.),cos(t*1.6+w.x*6.)); float n=ln(a+7.)*.58+ln(b)*.42, soft=.07+.035*clamp(p.x,0.,4.);
+    return mix(1.,smoothstep(.44-soft,.44+soft,n),.74); }`;
 
 // The figures' own skin is tinted to match the sharp face laid over it, and their clothes get a real linen weave.
-const CLOTH = `float cloth=0.; vec2 slope=vec2(0.); {
+const CLOTH = `float cloth=0., palm=0.; vec2 slope=vec2(0.); {
+  // hands: even out the blotches left in the model's own picture of them
+  palm=uWho<.5?smoothstep(.142,.160,vBody.z)*smoothstep(-.62,-.58,vBody.y)*(1.-smoothstep(-.44,-.40,vBody.y)):smoothstep(.235,.26,vBody.z)*step(vBody.x,-.2);
+  { float fold=smoothstep(.02,.16,dot(diffuseColor.rgb,vec3(.3,.6,.1))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.455,.345)*mix(.55,1.,fold)*mix(vec3(1.),vec3(1.06,.86,.82),uWho<.5?smoothstep(.23,.28,vBody.z):0.),palm*.62); }
   vec3 c=diffuseColor.rgb; float gr=c.g/max(c.r,.001), skin=smoothstep(.22,.4,c.r)*smoothstep(.80,.70,gr)*smoothstep(.36,.46,gr);
   vec2 f=vBody.xy/uFaceB.z+.5, e=(f-uFaceC.xy)/uFaceC.zw; float k=(1.-smoothstep(.72,1.,length(e)))*smoothstep(.62,.88,vSide.z)*step(uFaceB.w,vBody.z);
-  if(k>0.) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(uFace,f).rgb,k);
+  if(k>0.) diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(uFace,alive(f)).rgb,k);
   skin=max(skin,k*.9); diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,.80)*uSkin,skin);   // one tone for face, neck and hands, as dim as the room they stand in
   cloth=smoothstep(-.11,-.16,vBody.y)*(1.-skin); vec3 w=pow(abs(normalize(vSide)),vec3(4.)); w/=w.x+w.y+w.z; vec3 q=vBody/.40;
   vec3 t=texture2D(uWeave,q.xy).rgb*w.z+texture2D(uWeave,q.zy).rgb*w.x+texture2D(uWeave,q.xz).rgb*w.y;
@@ -47,12 +48,13 @@ export function daylit(m, sky, sun, { mirror, alive } = {}) {
   m.lightMap = sky; m.lightMapIntensity = 1; m.envMapIntensity = 1;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, light, probe, alive ?? {}, { sunMap: { value: sun } }, mirror ? { flatMap: { value: mirror.texture }, flatMatrix: { value: mirror.matrix } } : {});
-    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vRoom;${mirror ? "varying vec4 vFlat; uniform mat4 flatMatrix;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform vec3 uFaceA; uniform vec4 uFaceB; uniform float uTime,uTouch; uniform vec3 uHead,uChest,uHandL,uHandR; uniform vec2 uTurn;" : ""}`)
-      .replace("#include <begin_vertex>", alive ? BODY : "#include <begin_vertex>").replace("#include <project_vertex>", `#include <project_vertex>\nvRoom=(modelMatrix*vec4(transformed,1.)).xyz;${mirror ? "vFlat=flatMatrix*vec4(vRoom,1.);" : ""}`);
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vRoom;${mirror ? "varying vec4 vFlat; uniform mat4 flatMatrix;" : ""}${alive ? BODY_PARS : ""}`)
+      .replace("#include <begin_vertex>", alive ? BODY : "#include <begin_vertex>").replace("#include <beginnormal_vertex>", alive ? BODY_NORMAL : "#include <beginnormal_vertex>").replace("#include <project_vertex>", `#include <project_vertex>\nvRoom=(modelMatrix*vec4(transformed,1.)).xyz;${mirror ? "vFlat=flatMatrix*vec4(vRoom,1.);" : ""}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec3 vRoom; uniform sampler2D sunMap; uniform float uSky,uSun,uDark; uniform vec3 uProbe;
-      ${mirror ? "varying vec4 vFlat; uniform sampler2D flatMap; uniform float uFlat;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform sampler2D uFace,uWeave; uniform vec4 uFaceB,uFaceC; uniform vec3 uSkin;" : ""}${glazed ? GRAIN : ""}`)
+      ${LEAVES} varying vec3 vRoom; uniform sampler2D sunMap; uniform float uSky,uSun,uDark,uTime; uniform vec3 uProbe;
+      ${mirror ? "varying vec4 vFlat; uniform sampler2D flatMap; uniform float uFlat;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform float uWho; uniform sampler2D uFace,uWeave; uniform vec4 uFaceB,uFaceC; uniform vec3 uSkin;" + FACE_PARS : ""}${glazed ? GRAIN : ""}`)
       .replace("#include <map_fragment>", `#include <map_fragment>
+        ${m.name === "plaster" ? "{ float g=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 lime=vec3(.66,.622,.548); diffuseColor.rgb=mix(lime*(.62+.38*g/.40),diffuseColor.rgb,.34); }   // old limewash: stains, but not dirt" : ""}${m.name === "blue" ? "diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,1.22)*vec3(.88,.95,1.08);" : ""}
         ${alive ? CLOTH : ""}${glazed ? GLAZE : ""}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0.,-uFaceB.y,0.)).xyz+slope.y*(viewMatrix*vec4(0.,1.,0.,0.)).xyz));" : ""}${glazed ? "normal=normalize(normal+(viewMatrix*vec4(wave,0.)).xyz);" : ""}`)
@@ -63,13 +65,13 @@ ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0
            vec3 t=max((hi-vRoom)/reflectVec,(lo-vRoom)/reflectVec); float d=min(min(t.x,t.y),t.z);
            reflectVec=normalize(vRoom+reflectVec*max(d,0.)-uProbe); }`))
       .replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps
-        .replace("vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );", "vec2 lu=vec2(vLightMapUv.x,1.-vLightMapUv.y); vec4 lightMapTexel=vec4(texture2D(lightMap,lu).rgb*uSky+texture2D(sunMap,lu).rgb*uSun*vec3(1.75,1.55,1.28),1.);")
+        .replace("vec4 lightMapTexel = texture2D( lightMap, vLightMapUv );", `vec2 lu=vec2(vLightMapUv.x,1.-vLightMapUv.y); vec3 sunny=texture2D(sunMap,lu).rgb;${alive ? " { vec2 px=2.6/vec2(textureSize(sunMap,0)); for(int i=0;i<8;i++){ float a=float(i)*.7854; sunny+=texture2D(sunMap,lu+px*vec2(cos(a),sin(a))*(i%2==0?1.:.55)).rgb; } sunny/=9.; }" : ""} float hot=dot(sunny,vec3(.333)); sunny*=mix(1.,1.30*leaves(vRoom,uTime),smoothstep(.04,.22,hot)); vec4 lightMapTexel=vec4(texture2D(lightMap,lu).rgb*uSky*vec3(.97,1.,1.05)+sunny*uSun*vec3(1.68,1.44,1.13),1.);`)
         .replace("vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;", `vec3 lightMapIrradiance = lightMapTexel.rgb * PI;
           { float q=max(max(lightMapIrradiance.r,lightMapIrradiance.g),lightMapIrradiance.b); lightMapIrradiance*=1./(1.+max(q-3.4,0.)*.10); }   // paper-white next to the glass, not burnt out
           float shut = step(${(EYE.z + .021).toFixed(3)},vRoom.z)*step(.70,vRoom.x)*step(vRoom.x,2.245)*step(vRoom.y,2.16);
           lightMapIrradiance += vec3(.055,.052,.048)*uSky;   // folds are never quite black
           lightMapIrradiance *= mix(1.,.012,shut*uDark);
-          ${alive ? "vec3 wn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz); float lit=dot(wn,vec3(-.86,.42,.28)); lightMapIrradiance*=mix(.40,1.10,smoothstep(-.75,.75,lit));   // the windows are on one side: let faces and folds turn away from them" : ""}`)
+          ${alive ? "lightMapIrradiance=mix(lightMapIrradiance,uWho<.5?vec3(1.15,1.14,1.13)*uSky+vec3(2.1,1.72,1.30)*uSun*(.55+.45*leaves(vRoom,uTime)):vec3(1.0,.98,.96)*uSky+vec3(.42,.36,.29)*uSun,palm*.86);   // hands move, so their light cannot be baked\n vec3 wn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz); float lit=dot(wn,vec3(-.86,.42,.28)); lightMapIrradiance*=mix(vec3(.46,.42,.40),vec3(1.24,1.22,1.20),smoothstep(-.75,.75,lit));   // the windows are on one side: let faces and folds turn away from them" : ""}`)
         .replace("irradiance += getIBLIrradiance( geometryNormal );", "") + `
         float seen = clamp(dot(lightMapIrradiance,vec3(.3333))*1.6,.0,1.); radiance *= mix(.06,1.,seen);
         ${mirror ? `if(uFlat>.5){ vec2 fu=vFlat.xy/vFlat.w; float lod=${mirror.blur.toFixed(2)};
@@ -77,7 +79,7 @@ ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0
           for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod); w+=k; }
           c/=w; radiance=mix(vec3(1.5,1.62,1.75),c.rgb/max(c.a,.01),smoothstep(.0,.12,c.a))*2.1; }   // samples that fall past the foot of a wall do not count` : ""}`);
   };
-  m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "")+(glazed ? "glazed" : "");
+  m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "")+(glazed ? "glazed" : "")+(/^(plaster|blue)$/.test(m.name) ? m.name : "");
   return m;
 }
 

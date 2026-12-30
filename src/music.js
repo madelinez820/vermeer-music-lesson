@@ -27,6 +27,9 @@ export class Music {
   press(n) { if (this.samples) this.play(n, this.ctx.currentTime + .03, .8); }
   /** Broken octave: F sharp and G sharp in the bottom octave share the D and E keys. */
   key(n) { return this.keys[{ 42: 38, 44: 40 }[n] ?? n]; }
+  /** Where each key lies across the instrument, in room metres. */
+  measure() { for (const k of Object.values(this.keys)) { const c = new THREE.Box3().setFromObject(k); k.userData.x = (c.min.x + c.max.x) / 2; } }
+  keyX(n) { return this.key(n)?.userData.x ?? 1.49; }
   frame(camera, muffle, level, dt) {
     if (!this.samples) return;
     const c = this.ctx, now = c.currentTime, S = this.score, l = c.listener, p = camera.getWorldPosition(new THREE.Vector3()), f = camera.getWorldDirection(new THREE.Vector3());

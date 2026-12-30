@@ -1,6 +1,7 @@
 // The last look at the picture: sun in the dusty air, the eye getting used to the dark, and colour.
 import * as THREE from "three";
 import { panes, SUN, EYE } from "./space.js";
+import { LEAVES } from "./light.js";
 const open = panes.filter(p => !(p.k === 2 && p.y0 < 1.5));
 /** How much sun reaches a point in the air: follow the ray back to the wall and see if it left through a pane. */
 export const beam = { uniforms: { uSunDir: { value: SUN }, uP: { value: open.map(p => new THREE.Vector4(p.y0, p.y1, p.z0, p.z1)) }, uX: { value: open.map(p => p.x) } },
@@ -16,6 +17,7 @@ export const finish = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */`
     varying vec2 vUv; uniform sampler2D tColor,tDepth,tGlow; uniform mat4 uInv; uniform vec3 uCam; uniform sampler2D tPaint; uniform float uMix; uniform vec4 uRect; uniform float uSun,uSky,uExp,uTime,uAir;
     ${beam.glsl}
+    ${LEAVES}
     float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float r=0.;for(int k=0;k<8;k++){vec3 o=vec3(k&1,(k>>1)&1,(k>>2)&1);vec3 w=mix(1.-f,f,o);r+=w.x*w.y*w.z*hash(i.xy+o.xy+(i.z+o.z)*17.3);}return r;}
     vec3 film(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
@@ -23,14 +25,14 @@ export const finish = new THREE.ShaderMaterial({
       vec3 c=texture2D(tColor,vUv).rgb; float z=texture2D(tDepth,vUv).r; vec4 w=uInv*vec4(vec3(vUv,z)*2.-1.,1.); vec3 e0=w.xyz/w.w-uCam, ray=e0; float L=min(length(ray),9.); ray=normalize(ray);
       if(uAir>.0){
         float air=0., j=hash(gl_FragCoord.xy+fract(uTime*7.1)*91.); const int N=28;
-        for(int i=0;i<N;i++){ vec3 p=uCam+ray*L*(float(i)+j)/float(N); if(p.z>${(EYE.z).toFixed(3)}&&p.x<2.26&&p.x>.7) continue; air+=beam(p)*(.55+.9*n3(p*2.1+vec3(uTime*.05,-uTime*.03,uTime*.02))); }
+        for(int i=0;i<N;i++){ vec3 p=uCam+ray*L*(float(i)+j)/float(N); if(p.z>${(EYE.z).toFixed(3)}&&p.x<2.26&&p.x>.7) continue; float lit=beam(p); if(lit>.001) air+=lit*leaves(p,uTime)*1.15*(.55+.9*n3(p*2.1+vec3(uTime*.05,-uTime*.03,uTime*.02))); }
         float ph=.35+.65*pow(max(dot(ray,-uSunDir),0.),3.);
         c+=vec3(1.,.83,.60)*air*L/float(N)*uSun*ph*.105*uAir;
         c+=vec3(.62,.72,.85)*uSky*.0045*L*uAir;
       }
-      c+=texture2D(tGlow,vUv).rgb*.055;
+      c+=texture2D(tGlow,vUv).rgb*vec3(.150,.142,.132);
       c*=uExp; float l=dot(c,vec3(.2126,.7152,.0722));
-      c=mix(vec3(l),c,1.10); c*=vec3(1.045,1.,.925);
+      c=mix(vec3(l),c,1.14); c*=mix(vec3(.965,1.,1.035),vec3(1.045,1.,.935),smoothstep(.03,.75,l));   // cool shade, warm light
       c=film(c*.92); c=mix(c,c*c*(3.-2.*c),.22);
       c=pow(c,vec3(1./2.2)); vec2 v=vUv-.5; c*=1.-dot(v,v)*.34;
       c+=(hash(gl_FragCoord.xy+fract(uTime)*317.)-.5)*.013;

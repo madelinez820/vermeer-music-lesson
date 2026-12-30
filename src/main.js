@@ -8,6 +8,7 @@ import { Walker } from "./walk.js";
 import { Music } from "./music.js";
 import { Obscura } from "./obscura.js";
 import { dust } from "./dust.js";
+import { Life, bodyUniforms } from "./life.js";
 
 const $ = q => document.querySelector(q), canvas = $("#view"), clamp = THREE.MathUtils.clamp, ease = t => t * t * (3 - 2 * t);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -18,7 +19,7 @@ const main = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samp
 const glow = [0, 1].map(() => new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }));
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flatCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false;
 const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(quad, flatCam); };
-const glassOn = { value: 0 }; let quality = 1, slow = 16, frames = 0, drape, faced = false, vw = 1, vh = 1, enter = 0, entered = false, floor, glass, obscura, motes, sun = 0, exposure = 1, booth = 0, clock = 0, sinceIn = 0;
+const glassOn = { value: 0 }; let quality = 1, slow = 16, frames = 0, drape, faced = false, vw = 1, vh = 1, enter = 0, entered = false, floor, glass, obscura, motes, sun = 0, exposure = 1, booth = 0, clock = 0, sinceIn = 0, life;
 
 const exr = f => new EXRLoader().loadAsync(f).then(t => { t.channel = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; });
 const pic = f => new THREE.TextureLoader().loadAsync(f).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
@@ -26,12 +27,12 @@ const pic = f => new THREE.TextureLoader().loadAsync(f).then(t => { t.colorSpace
 // where each body bends, in room metres, and where its face photograph lands
 const bodies = {}, V = (x, y, z) => ({ value: new THREE.Vector3(x, y, z) }), faces = {};
 const PEOPLE = {
-  woman: { at: [1.505, .9414], turn: Math.PI + .06, s: 1.64 / 1.90235, bot: -.95107, cx: -.00237, cz: .78958, S: .36145, oval: [.485, .53, .235, .31], skin: [.80, .80, .79], head: 1.52, chest: 1.2, hands: [V(1.36, .97, .64), V(1.65, .97, .64)] },
-  man: { at: [2.44, .5114], turn: -Math.PI * .30, s: 1.76 / 1.89417, bot: -.94706, cx: -.01035, cz: .7861, S: .35989, oval: [.45, .51, .25, .36], skin: [.70, .71, .71], head: 1.62, chest: 1.28, hands: [V(9, 9, 9), V(9, 9, 9)] },
+  woman: { at: [1.505, .9414], turn: Math.PI + .06, s: 1.64 / 1.90235, bot: -.95107, cx: -.00237, cz: .78958, S: .36145, oval: [.485, .53, .235, .31], skin: [.80, .80, .79], head: 1.52, chest: 1.2, base: [0, 0, -.036], eyes: [[355, 512, 44, 17], [557, 503, 50, 16]], lips: [394, 700, 545, 697] },
+  man: { at: [2.44, .5114], turn: -Math.PI * .30, s: 1.76 / 1.89417, bot: -.94706, cx: -.01035, cz: .7861, S: .35989, oval: [.45, .51, .25, .36], skin: [.70, .71, .71], head: 1.62, chest: 1.28, base: [0, 0, 0], eyes: [[332, 403, 40, 15], [518, 396, 42, 16]], lips: [345, 612, 500, 610] },
 };
 function body(n) {
-  const p = PEOPLE[n], c = Math.cos(p.turn), k = Math.sin(p.turn), [x, z] = p.at;
-  return bodies[n] = { uHead: V(x, p.head, z), uChest: V(x, p.chest, z), uHandL: p.hands[0], uHandR: p.hands[1], uTurn: { value: new THREE.Vector2() }, uTouch: { value: 0 }, uFace: { value: faces[n] },
+  const p = PEOPLE[n], px = ([x, y, w, h]) => ({ value: new THREE.Vector4(x / 1024, 1 - y / 1024, w / 1024, h / 1024) }), c = Math.cos(p.turn), k = Math.sin(p.turn), [x, z] = p.at;
+  return bodies[n] = { uHead: V(x, p.head, z), uChest: V(x, p.chest, z), ...bodyUniforms(n === "man" ? 1 : 0, p.base), facing: p.turn, uEyeL: px(p.eyes[0]), uEyeR: px(p.eyes[1]), uLips: { value: new THREE.Vector4(p.lips[0] / 1024, 1 - p.lips[1] / 1024, p.lips[2] / 1024, 1 - p.lips[3] / 1024) }, uFace: { value: faces[n] },
     uFaceA: V(x + c * p.cx * p.s, (p.cz - p.bot) * p.s, z - k * p.cx * p.s), uFaceB: { value: new THREE.Vector4(c, k, p.S * p.s, 0) }, uFaceC: { value: new THREE.Vector4(...p.oval) }, uSkin: V(...p.skin), uWeave: { value: faces.weave } };
 }
 
@@ -63,10 +64,10 @@ async function load() {
   const lens = new THREE.Mesh(new THREE.CircleGeometry(.027, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .82, .68) })); lens.position.set(EYE.x, EYE.y, EYE.z + .046); scene.add(lens);   // the lit glass, seen from the dark side
   drape = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.3), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: "varying vec2 v; uniform float k; void main(){ float x=v.x*46.+sin(v.y*3.)*.5+sin(v.x*17.)*1.6, f=.5+.5*sin(x); gl_FragColor=vec4(vec3(1.,.93,.84)*(.0006+.0016*f*f*f),smoothstep(0.,.35,k)); }" })); drape.position.set(2.232, 1.12, 5.95); drape.rotation.y = -Math.PI / 2; scene.add(drape);   // falls shut behind you
-  obscura = new Obscura(painting); scene.add(obscura.screen); motes = dust(); scene.add(motes);
-  scene.environment = takeProbe(renderer, scene);
+  music.measure(); life = new Life(bodies.woman, bodies.man, music); obscura = new Obscura(painting); scene.add(obscura.screen); motes = dust(); scene.add(motes);
+  scene.environment = takeProbe(renderer, scene); scene.background.multiplyScalar(2.3); out.material.color.multiplyScalar(1.35);   // the day outside is far brighter than the room
   resize(); renderer.compile(scene, camera); $("#enter").textContent = "Step inside"; $("#enter").disabled = false; $("#enter").onclick = go; addEventListener("keydown", e => { if (e.code === "Enter" && !entered) go(); });
-  if (import.meta.env.DEV) window.__v = { walker, music, light, finish, scene, camera, renderer, obscura, go, get quality() { return quality; }, get sun() { return sun; }, force: {}, set enter(v) { enter = v; } };
+  if (import.meta.env.DEV) window.__v = { life, bodies, walker, music, light, finish, scene, camera, renderer, obscura, go, get quality() { return quality; }, get sun() { return sun; }, force: {}, set enter(v) { enter = v; } };
 }
 function go() { if (entered) return; entered = true; $("#label").classList.add("gone"); setTimeout(() => { $("#label").hidden = true; }, 1000); music.start(); canvas.focus(); }
 
@@ -112,10 +113,9 @@ renderer.setAnimationLoop(now => {
   const c = Math.sin(clock * .11) + .7 * Math.sin(clock * .047 + 1.3) + .4 * Math.sin(clock * .23 + .4), want = sinceIn < 7 ? 0 : sinceIn < 40 ? 1 : clamp(.62 + c * .62, 0, 1);
   sun += ((dbg.sun ?? want) - sun) * (dbg.sun != null ? 1 : 1 - Math.exp(-dt * .7)); light.uSun.value = sun; light.uSky.value = 1 - .45 * sun; light.uTime.value = clock;
   const inside = inBooth(camera.position); if (inside && !faced) { faced = true; walker.ty = Math.PI * (2 * Math.round((walker.ty - Math.PI) / (2 * Math.PI)) + 1) + .03; walker.tp = -.06; } if (!inside && booth < .02) faced = false; booth += ((inside ? 1 : 0) - booth) * (1 - Math.exp(-dt * 2.2)); light.uDark.value = booth;
-  const wantE = (inside ? 11 : 1.18) * (1 - .22 * sun * (inside ? 0 : 1)); exposure = dbg.exp ?? Math.exp(Math.log(exposure) + (Math.log(wantE) - Math.log(exposure)) * (1 - Math.exp(-dt * (wantE > exposure ? .55 : 1.9))));
-  const held = music.frame(camera, inside ? 900 : entered ? 19000 : 500, entered ? ease(clamp(enter * 1.5, 0, 1)) : 0, dt);
-  if (bodies.woman) bodies.woman.uTouch.value += ((held ? 1 : 0) - bodies.woman.uTouch.value) * Math.min(1, dt * 6);
-  company(dt);
+  const wantE = (inside ? 11 : 1.18 - .08 * sun); exposure = dbg.exp ?? Math.exp(Math.log(exposure) + (Math.log(wantE) - Math.log(exposure)) * (1 - Math.exp(-dt * (wantE > exposure ? .55 : 1.9))));
+  music.frame(camera, inside ? 900 : entered ? 19000 : 500, entered ? ease(clamp(enter * 1.5, 0, 1)) : 0, dt);
+  life.seen = sinceIn > 2; life.frame(dt, camera.position, inside);
   renderer.info.reset(); motes.material.uniforms.uSun.value = sun; motes.material.uniforms.uTime.value = clock; motes.material.uniforms.uPx.value = vh;
   light.uFlat.value = 0; motes.visible = false;
   glassOn.value = 0; if (inside) { glassOn.value = +(glass.render(renderer, scene, obscura.cam, glass.hide) !== false); } if (inside || obscura.first) obscura.expose(renderer, scene, booth, dt); obscura.screen.visible = inside; drape.visible = inside; drape.material.uniforms.k.value = booth;
@@ -127,16 +127,6 @@ renderer.setAnimationLoop(now => {
   u.uSun.value = sun; u.uSky.value = light.uSky.value; u.uExp.value = exposure; u.uTime.value = clock; u.uAir.value = 1; pass(finish, null);
   if (sinceIn > 0) guide(inside);
 });
-
-/** He notices you when you come close. She keeps playing, but now and then turns to him: in Vermeer's mirror her head is turned, in the room it isn't. */
-const turn = (u, x, y, k) => { u.value.x += (x - u.value.x) * k; u.value.y += (y - u.value.y) * k; };
-function company(dt) {
-  if (!bodies.man || !bodies.woman) return; const k = 1 - Math.exp(-dt * 1.8), p = camera.position, h = bodies.man.uHead.value, dx = p.x - h.x, dz = p.z - h.z, far = Math.hypot(dx, dz);
-  const a = THREE.MathUtils.euclideanModulo(Math.atan2(dx, dz) - FACING + Math.PI, Math.PI * 2) - Math.PI;            // where you are, from where he faces
-  const sees = sinceIn > 2 && far < 2.3 && Math.abs(a) < 1.9; turn(bodies.man.uTurn, sees ? -clamp(a, -.95, .95) : 0, 0, k);
-  turn(bodies.woman.uTurn, (clock % 34) > 25 ? .62 : 0, 0, k * .7);
-}
-const FACING = -Math.PI * .30;
 
 let told = 0;
 function guide(inside) {
