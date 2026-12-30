@@ -25,7 +25,7 @@ export class Walker {
     canvas.addEventListener("pointerdown", e => { if (!this.on) return; id = e.pointerId; canvas.setPointerCapture(id); x0 = sx = e.clientX; y0 = sy = e.clientY; far = 0; canvas.classList.add("held"); canvas.focus(); });
     canvas.addEventListener("pointermove", e => {
       if (!this.on) return; if (id !== e.pointerId) { canvas.classList.toggle("floor", !!this.pick(e, true)); return; }
-      const k = this.cam.fov * Math.PI / 180 / innerHeight * 1.25, dx = e.clientX - sx, dy = e.clientY - sy; sx = e.clientX; sy = e.clientY; far = Math.max(far, Math.hypot(sx - x0, sy - y0));
+      const k = this.cam.fov * Math.PI / 180 / innerHeight * (innerHeight > innerWidth ? 2.1 : 1.35), dx = e.clientX - sx, dy = e.clientY - sy; sx = e.clientX; sy = e.clientY; far = Math.max(far, Math.hypot(sx - x0, sy - y0));
       if (far > 4) { this.ty += dx * k; this.tp = Math.max(-1.25, Math.min(1.2, this.tp + dy * k)); this.looked += Math.abs(dx * k); }
     });
     const up = e => { if (id !== e.pointerId) return; id = null; canvas.classList.remove("held"); if (far <= 4 && e.type === "pointerup") { const p = this.pick(e); if (p) this.go(p); } };
@@ -33,7 +33,7 @@ export class Walker {
     const map = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", KeyD: "r", ArrowLeft: "tl", ArrowRight: "tr" };
     addEventListener("keydown", e => { if (map[e.code]) { this.keys[map[e.code]] = 1; if (this.on) { e.preventDefault(); this.path = []; } } }); addEventListener("keyup", e => { if (map[e.code]) this.keys[map[e.code]] = 0; }); addEventListener("blur", () => { this.keys = {}; });
   }
-  go(p) { this.path = route(this.pos, p); }
+  go(p) { /* not nose to the wall */ p.x = Math.min(WIDE - .6, Math.max(.45, p.x)); p.z = Math.max(.6, p.z); this.path = route(this.pos, p); }
   frame(dt) {
     const k = this.keys, sp = 1.25; if (k.tl) this.ty += dt * 1.5; if (k.tr) this.ty -= dt * 1.5;
     const s = 1 - Math.exp(-dt * 11); this.yaw += (this.ty - this.yaw) * s; this.pitch += (this.tp - this.pitch) * s;
