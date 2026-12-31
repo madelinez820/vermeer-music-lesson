@@ -1,6 +1,6 @@
 # Vermeer's Music Lesson
 
-Step inside Vermeer's *The Music Lesson*, walk around the sunlit room, and turn around to see the half he never painted.
+Step inside Vermeer's *The Music Lesson* & walk around the room.
 
 [![The room of The Music Lesson in the browser: a woman at the keyboard, a gentleman beside her, sun on the wall](screenshot.png)](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)
 
