@@ -1,4 +1,4 @@
-# Behind Vermeer
+# Vermeer's Music Lesson
 
 Step inside Vermeer's *The Music Lesson*, walk around the sunlit room, and turn around to see the half he never painted.
 
