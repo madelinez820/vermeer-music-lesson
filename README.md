@@ -38,6 +38,7 @@ Things to try: turn round, watch her hands from beside the window, walk up to th
 ## What is real and what is a guess
 
 - What you see from the front follows the painting.
+- The big picture on the wall is Dirck van Baburen's *Roman Charity*, turned left to right because Vermeer shows it in reverse. His version is slightly different, and he shows only its left edge.
 - The painter's half is invented, but the furniture comes from the list made of Vermeer's house in February 1676: two Spanish chairs, a cane with an ivory knob, two easels, three palettes, six panels, ten canvases, three bundles of prints, a desk, an oak pull-out table and a small cupboard with drawers. ([Montias's list](https://www.essentialvermeer.com/inventory.html), [Kees Kaldenbach on the front room](https://kalden.home.xs4all.nl/vermeer-info/house/h-bovenvoorkamer-eng.htm))
 - The camera obscura is a theory. Nobody has found one, and the list does not mention it.
 - Vermeer's windows are usually thought to face north. Direct sun is my licence.

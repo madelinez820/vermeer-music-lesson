@@ -97,7 +97,7 @@ palette(Matrix.Translation((W-.012, D(1.52), 1.62)) @ Matrix.Rotation(-math.pi/2
 tube("mahlstick", [[(3.20,D(1.34),.02),(3.39,D(.62),1.06)]], .007, "dark", S); lathe("knob", [(0,0),(.012,.004),(.016,.014),(.012,.025),(0,.029)], "bone", S, 14, Matrix.Translation((3.392,D(.612),1.055)))
 # ---- map of Delft, on its rollers
 my0, my1, mz0, mz1 = D(3.18), D(1.88), 1.34, 2.36
-quad("map", [(W-.012,my0,mz0),(W-.012,my1,mz0),(W-.012,my1,mz1),(W-.012,my0,mz1)], "map", S, uv=((1,0),(0,0),(0,1),(1,1)))
+quad("map", [(W-.012,my0,mz0),(W-.012,my1,mz0),(W-.012,my1,mz1),(W-.012,my0,mz1)], "map", S, uv=((0,0),(1,0),(1,1),(0,1)))
 for z in (mz0,mz1): tube("map_roll", [[(W-.016,my1-.05,z),(W-.016,my0+.05,z)]], .013, "ebony", S)
 # ---- cupboard with drawers under the map
 cx, cy = (4.74,5.19), (D(2.02),D(3.06))

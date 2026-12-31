@@ -160,7 +160,7 @@ box("v_well", (kx0-t,kx1+t), (vy0+kd,vy0+kd+t), (vz0+.012,vz1), "case", G, .002)
 for x in (kx0-t, kx1): box("v_cheek", (x,x+t), (vy0,vy0+kd+t), (vz0+.012,vz1), "case", G, .002)
 for a, b, yy in ((vx0-.006,kx0,vy0),(kx1,vx1+.006,vy0),(kx0-t,kx1+t,vy0+kd)): box("v_mold", (a,b), (yy-.008,yy+t+.004), (vz1-.004,vz1+.012), "ebony", G, .004)
 box("v_mold2", (vx0-.006,vx1+.006), (vy0-.012,vy0+.002), (vz0-.012,vz0+.026), "ebony", G, .006)
-def panel(n, x0, x1, y, z0, z1, m, face=-1): return quad(n, [(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)], m, G)
+def panel(n, x0, x1, y, z0, z1, m, face=-1, uv=((0,0),(1,0),(1,1),(0,1))): return quad(n, [(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)], m, G, uv)
 panel("v_p1", vx0+.022, kx0-.004, vy0-.0012, vz0+.032, vz1-.010, "v_front_left"); panel("v_p2", kx1+.006, vx1-.020, vy0-.0012, vz0+.032, vz1-.010, "v_front_right")
 panel("v_p3", kx0+.001, kx1-.001, vy0+kd-.0012, vz0+.088, vz1-.008, "v_keywell")
 quad("v_sb", [(vx0+t,vy0+kd+t,vz1-.055),(vx1-t,vy0+kd+t,vz1-.055),(vx1-t,vy1-t,vz1-.055),(vx0+t,vy1-t,vz1-.055)], "v_soundboard", G)
@@ -210,7 +210,7 @@ top = Mm @ Vector((0,-.02,mh)); tube("m_cord", [[tuple(top),(mxc,-.01,top.z+.045
 lathe("m_hook", [(0,0),(.012,.002),(.008,.02),(.015,.035),(.017,.045),(.012,.058),(.006,.066),(0,.068)], "brass", G, 14, Matrix.Translation((mxc,-.03,top.z+.03)))
 px0, px1, pz0, pz1, pf = 2.76, 4.42, 1.235, 2.64, .115
 for bx in (((px0,px1),(pz0,pz0+pf)),((px0,px1),(pz1-pf,pz1)),((px0,px0+pf),(pz0+pf,pz1-pf)),((px1-pf,px1),(pz0+pf,pz1-pf))): box("p_frame", bx[0], (-.055,-.004), bx[1], "ebony", G, .012)
-panel("p_paint", px0+pf, px1-pf, -.022, pz0+pf, pz1-pf, "charity")
+panel("p_paint", px0+pf, px1-pf, -.022, pz0+pf, pz1-pf, "charity", uv=((1,0),(0,0),(0,1),(1,1)))   # Vermeer shows it in reverse
 
 # ------------------------------------------------------------------ table, carpet, jug
 tx, ty, tz = (1.86,2.86), (D(2.46),D(3.34)), .845
