@@ -60,20 +60,4 @@ Things to try: turn round, watch her hands from beside the window, walk up to th
 | The two people: 3D meshes, and the pictures of their faces, hair, skin and clothes | Made with AI in Higgsfield | Own output |
 
 Everything else in the room (the building, furniture, windows, virginal, viol, jug, easels) is modelled by the scripts in `blender/`.
-
-## What inspired it
-
-People are building whole scenes live in the browser at the moment, such as [this black hole flight game](https://www.reddit.com/r/vibecoding/comments/1yrzg8e/) and ["This isn't footage. It's code"](https://www.tiktok.com/@gabrielmalochwy/video/7724453530571967777). I wanted to do it with a place that exists only as a painting.
-
-## What doesn't work yet
-
-- It wants a real graphics card. On the built-in graphics I tried, it ran at 60 frames a second most of the time, with dips to 30 and a softer picture.
-- The first load is about 63 MB, because the light is stored as pictures.
-- The people play, listen and look about, but they never walk or answer. Her fingers bend as a group near the key, not joint by joint. From some angles very close up, you can tell they are 3D models.
-- It has been tested only in Chrome on Linux, and never on a phone.
-
-## Three ideas for taking it further
-
-1. Let the light follow a whole day, from grey morning to candles.
-2. Do the same with *The Concert* or *The Art of Painting*, and connect the rooms with a door.
 3. Put a brush in the visitor's hand in the dark room, so they can trace the projection the way Vermeer may have done.
