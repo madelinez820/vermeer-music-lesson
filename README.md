@@ -4,7 +4,7 @@ Step inside Vermeer's *The Music Lesson*, walk around the sunlit room, and turn 
 
 [![The room of The Music Lesson in the browser: a woman at the keyboard, a gentleman beside her, sun on the wall](screenshot.png)](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)
 
-**[▶ Watch the demo](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)** (0:21), or [see her hands play](recordings/demo/07-her-hands-play-the-notes-you-hear.mp4) (0:20)
+**[▶ Watch the demo](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4)** (0:21)
 
 ## Run it
 
@@ -14,8 +14,6 @@ npm run dev
 ```
 
 Open the address it prints in a browser with a real graphics card. Click **Step inside**. Drag to look, click the floor to walk, or use W A S D. Turn your sound on. The button at the top right switches it on and off.
-
-More clips, including a full visit and how it was built, are listed in [recordings/README.md](recordings/README.md).
 
 Things to try: turn round, watch her hands from beside the window, walk up to the gentleman, press the keys of the virginal, look into the tilted mirror, and go into the dark room at the back.
 
