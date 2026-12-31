@@ -2,9 +2,10 @@
 
 Step inside Vermeer's *The Music Lesson* & walk around the room.
 
-![The room of The Music Lesson in the browser: a woman at the keyboard, a gentleman beside her, sun on the wall](screenshot.png)
-
-<p align="center"><img src="pictures/demo.webp" width="340" alt="Walking up to the woman at the keyboard, then turning round to the half of the room Vermeer never painted"></p>
+<p align="center">
+<img src="screenshot.png" width="48%" alt="The room of The Music Lesson in the browser: a woman at the keyboard, a gentleman beside her, sun on the wall">
+<img src="pictures/demo.webp" width="48%" alt="Walking up to the woman at the keyboard, then turning round to the half of the room Vermeer never painted">
+</p>
 
 [Download the full demo](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4) (0:21)
 
