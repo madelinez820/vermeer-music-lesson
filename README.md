@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints in a browser with a real graphics card. Click **Step inside**. Drag to look, click the floor to walk, or use W A S D. Turn your sound on.
+Open the address it prints in a browser with a real graphics card. Click **Step inside**. Drag to look, click the floor to walk, or use W A S D. Turn your sound on. The button at the top right switches it on and off.
 
 More clips, including a full visit and how it was built, are listed in [recordings/README.md](recordings/README.md).
 

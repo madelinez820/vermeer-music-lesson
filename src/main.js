@@ -66,7 +66,7 @@ async function load() {
     fragmentShader: "varying vec2 v; uniform float k; void main(){ float x=v.x*46.+sin(v.y*3.)*.5+sin(v.x*17.)*1.6, f=.5+.5*sin(x); gl_FragColor=vec4(vec3(1.,.93,.84)*(.0006+.0016*f*f*f),smoothstep(0.,.35,k)); }" })); drape.position.set(2.232, 1.12, 5.95); drape.rotation.y = -Math.PI / 2; scene.add(drape);   // falls shut behind you
   music.measure(); life = new Life(bodies.woman, bodies.man, music); obscura = new Obscura(painting); scene.add(obscura.screen); motes = dust(); scene.add(motes);
   scene.environment = takeProbe(renderer, scene); scene.background.multiplyScalar(2.3); out.material.color.multiplyScalar(1.35);   // the day outside is far brighter than the room
-  resize(); await warm(); $("#enter").textContent = "Step inside"; $("#enter").disabled = false; $("#enter").onclick = go; addEventListener("keydown", e => { if (e.code === "Enter" && !entered) go(); });
+  resize(); await warm(); $("#enter").textContent = "Step inside"; $("#enter").disabled = false; $("#enter").onclick = go; addEventListener("keydown", e => { if (e.code === "Enter" && !entered && e.target !== $("#sound")) go(); });
   if (import.meta.env.DEV) window.__v = { life, bodies, walker, music, light, finish, scene, camera, renderer, obscura, go, get quality() { return quality; }, get sun() { return sun; }, force: {}, set enter(v) { enter = v; } };
 }
 /** Draw every view once behind the painting, so nothing has to be prepared at the moment you step in. */
@@ -80,6 +80,8 @@ async function warm() {
   const u = finish.uniforms, mix = u.uMix.value; u.uAir.value = 1; u.uMix.value = .5; pass(finish, glow[0]); u.uMix.value = mix; renderer.setRenderTarget(null); await new Promise(requestAnimationFrame);
 }
 function go() { if (entered) return; entered = true; $("#label").classList.add("gone"); setTimeout(() => { $("#label").hidden = true; }, 1000); music.start(); canvas.focus(); }
+
+$("#sound").onclick = () => { music.on = !music.on; $("#sound").textContent = `Sound: ${music.on ? "on" : "off"}`; };
 
 const hint = $("#hint"); let hints = [], showing = 0;
 function say(t, s) { hint.textContent = t; hint.classList.add("on"); clearTimeout(showing); showing = setTimeout(() => hint.classList.remove("on"), s * 1000); }

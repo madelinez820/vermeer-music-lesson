@@ -1,7 +1,7 @@
 // The instrument really plays: every note is a recording of a Flemish harpsichord, placed in the room.
 import * as THREE from "three";
 export class Music {
-  constructor(at) { this.at = at; this.keys = {}; this.next = 0; this.down = []; }
+  constructor(at) { this.at = at; this.keys = {}; this.next = 0; this.down = []; this.on = true; }
   /** Unpack the recordings and build the room's echo while the page loads, so the click itself is instant. */
   async load() {
     this.score = await (await fetch("music/suite.json")).json(); const c = new OfflineAudioContext(2, 1, 48000);
@@ -39,7 +39,7 @@ export class Music {
     if (!this.samples) return;
     const c = this.ctx, now = c.currentTime, S = this.score, l = c.listener, p = camera.getWorldPosition(new THREE.Vector3()), f = camera.getWorldDirection(new THREE.Vector3());
     if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upY.value = 1; l.upZ.value = 0; }
-    this.muffle.frequency.setTargetAtTime(muffle, now, .35); this.out.gain.setTargetAtTime(level, now, .5);
+    this.muffle.frequency.setTargetAtTime(muffle, now, .35); this.out.gain.setTargetAtTime(this.on ? level : 0, now, this.on ? .5 : .08);   // switched off, she plays on in silence
     while (this.next < S.notes.length && this.t0 + S.notes[this.next][0] < now + .18) {
       const [t, n, d] = S.notes[this.next++]; this.play(n, Math.max(now, this.t0 + t), d);
     }
