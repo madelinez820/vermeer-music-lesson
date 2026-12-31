@@ -141,10 +141,10 @@ renderer.setAnimationLoop(now => {
 let told = 0, laid = false, leave = 0;
 const leaving = ms => { clearTimeout(leave); leave = setTimeout(() => { if (inBooth(camera.position)) say("To leave, click the curtain on your left", 7); }, ms); };
 function guide(inside) {
-  if (told === 0 && sinceIn > 1.5) { told = 1; say(matchMedia("(pointer: coarse)").matches ? "Drag to look. Tap the floor to walk." : "Drag to look. Click the floor to walk.", 7); }
+  if (told === 0 && sinceIn > 1.5) { told = 1; say(matchMedia("(pointer: coarse)").matches ? "Drag to look around. Tap the floor to walk." : "Drag to look around. Click the floor to walk.", 7); }
   if (told === 1 && sinceIn > 24 && !inside) { told = 2; if (Math.cos(walker.yaw) > -.2) say("He never painted what is behind you", 7); }
   if (told === 2 && !inside && sinceIn > 34 && Math.cos(walker.yaw) < -.3) { told = 2.5; say("The dark box by the window is a room you can enter. Click it.", 8); }
-  if (told < 3 && inside && booth > .9) { told = 3; say("Let your eyes get used to the dark", 6); setTimeout(() => { if (!laid && inBooth(camera.position)) say("Click the picture to lay the painting over it", 8); }, 10000); leaving(32000); }
+  if (told < 3 && inside && booth > .9) { told = 3; say("This is a camera obscura. The lens flips the picture upside down.", 8); setTimeout(() => { if (!laid && inBooth(camera.position)) say("Click the picture to lay the painting over it", 8); }, 10000); leaving(32000); }
   if (!laid && inside && obscura.overlay) { laid = true; setTimeout(() => say("The real painting fits right over it. Vermeer may have used a camera obscura to get it this exact.", 13), 1500); leaving(18000); }   // once the painting has faded in
 }
 load().catch(e => { console.error(e); $("#label").hidden = false; $("#enter").textContent = "The room did not load. Try again"; $("#enter").disabled = false; $("#enter").onclick = () => location.reload(); });
