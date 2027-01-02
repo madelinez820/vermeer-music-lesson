@@ -62,4 +62,3 @@ Things to try: turn round, watch her hands from beside the window, walk up to th
 | The two people: 3D meshes, and the pictures of their faces, hair, skin and clothes | Made with AI in Higgsfield | Own output |
 
 Everything else in the room (the building, furniture, windows, virginal, viol, jug, easels) is modelled by the scripts in `blender/`.
-3. Put a brush in the visitor's hand in the dark room, so they can trace the projection the way Vermeer may have done.
