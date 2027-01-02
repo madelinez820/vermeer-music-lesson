@@ -4,10 +4,15 @@ Step inside Vermeer's *The Music Lesson* & walk around the room.
 
 <p align="center">
 <img src="screenshot.png" width="48%" alt="The room of The Music Lesson in the browser: a woman at the keyboard, a gentleman beside her, sun on the wall">
-<img src="pictures/demo.webp" width="48%" alt="Walking up to the woman at the keyboard, then turning round to the half of the room Vermeer never painted">
+<img src="pictures/demo.webp" width="48%" alt="The sun comes into the room, the viol and the keyboard start to glow, then a walk up to the viol">
 </p>
 
-[Download the full demo](recordings/demo/02-turning-round-to-the-half-he-never-painted.mp4) (0:21)
+<p align="center">
+<img src="pictures/easel.webp" width="48%" alt="A click on the easel, and the picture on it is painted again from bare canvas: sketch, light and dark, colour, detail">
+<img src="pictures/windows.webp" width="48%" alt="A click on a window brings clouds and the sunlight fades, then another click brings the sun back">
+</p>
+
+Download the demos, with sound: [what you can click glows](recordings/demo/08-a-soft-glow-marks-what-you-can-click.mp4) (0:27), [the easel](recordings/demo/10-the-easel-picture-painted-layer-by-layer.mp4) (0:27), [the windows](recordings/demo/11-clicking-a-window-brings-clouds-then-sun.mp4) (0:18)
 
 ## Run it
 
