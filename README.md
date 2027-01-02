@@ -18,7 +18,7 @@ npm run dev
 
 Open the address it prints in a browser with a real graphics card. Click **Step inside**. Drag to look, click the floor to walk, or use W A S D. Turn your sound on. The button at the top right switches it on and off.
 
-Things to try: turn round, watch her hands from beside the window, walk up to the gentleman, press the keys of the virginal, look into the tilted mirror, and go into the dark room at the back.
+Things to try: turn round, watch her hands from beside the window, walk up to the gentleman, press the keys of the virginal, pluck the viol on the floor, click a window to bring the sun or the clouds, click the picture on the easel to watch it being painted, look into the tilted mirror, and go into the dark room at the back. A soft warm glow marks what you can click, and stops once you have tried it.
 
 ## How it works
 
@@ -32,7 +32,7 @@ Things to try: turn round, watch her hands from beside the window, walk up to th
 
 **How they move.** The page knows which note comes next, so her hands travel to the keys just before each one and a finger presses it. The rest is layered on in `src/life.js`: breathing, weight moving from foot to foot, heads that turn, eyes that blink and glance, a skirt that follows late, and his fingers keeping time on the lid. Nothing is a recorded loop, so it never repeats exactly.
 
-**The music.** You are hearing a real Flemish harpsichord, recorded note by note. The page plays Froberger's Suite VII from its notes, places the sound at the instrument, and moves the keys as they are played.
+**The music.** You are hearing a real Flemish harpsichord, recorded note by note. The page plays Froberger's Suite VII from its notes, places the sound at the instrument, and moves the keys as they are played. The viol is not a recording: `src/music.js` works out the sound of six plucked gut strings.
 
 **Slow computers.** The page watches its own speed. If the graphics card cannot keep up, it draws fewer pixels instead of fewer frames.
 
@@ -41,6 +41,7 @@ Things to try: turn round, watch her hands from beside the window, walk up to th
 - What you see from the front follows the painting.
 - The big picture on the wall is Dirck van Baburen's *Roman Charity*, turned left to right because Vermeer shows it in reverse. His version is slightly different, and he shows only its left edge.
 - The painter's half is invented, but the furniture comes from the list made of Vermeer's house in February 1676: two Spanish chairs, a cane with an ivory knob, two easels, three palettes, six panels, ten canvases, three bundles of prints, a desk, an oak pull-out table and a small cupboard with drawers. ([Montias's list](https://www.essentialvermeer.com/inventory.html), [Kees Kaldenbach on the front room](https://kalden.home.xs4all.nl/vermeer-info/house/h-bovenvoorkamer-eng.htm))
+- The picture on the easel is painted in the order Vermeer seems to have worked: a rough painted sketch, light and dark, colour, detail ([National Gallery of Art research](https://jhna.org/articles/first-steps-in-vermeers-creative-process/)). The strokes are invented, and each layer is made from the finished painting.
 - The camera obscura is a theory. Nobody has found one, and the list does not mention it.
 - Vermeer's windows are usually thought to face north. Direct sun is my licence.
 

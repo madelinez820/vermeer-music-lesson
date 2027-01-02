@@ -1,9 +1,11 @@
 // Baked daylight, box-corrected reflections, and flat mirrors.
 import * as THREE from "three";
 import { WIDE, BACK, HIGH, EYE, SUN } from "./space.js";
+import { work, WORK, WORK_PARS } from "./canvas.js";
 import { BODY, BODY_PARS, BODY_NORMAL, FACE_PARS } from "./life.js";
 
-export const light = { uSky: { value: 1 }, uSun: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uFlat: { value: 1 } };
+export const light = { uSky: { value: 1 }, uSun: { value: 0 }, uDark: { value: 0 }, uTime: { value: 0 }, uFlat: { value: 1 },
+  uGlow: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) }, uGlowR: { value: Array.from({ length: 5 }, () => new THREE.Vector3(1, 1, 1)) } };   // warm light on what you can click: where and how strong, and how far it spreads
 const probe = { uProbe: { value: new THREE.Vector3(2.0, 1.45, 2.6) } };
 
 // A tree outside the windows: its leaves break up the sun wherever it lands, softer the further it has come.
@@ -44,20 +46,22 @@ const GLAZE = `vec3 wave; { vec3 p=vRoom*105.+1.6*soft(vRoom*60.); float a=9.,b=
     diffuseColor.rgb*=mix(vec3(.80,.74,.62),vec3(.95,.93,.87),smoothstep(.25,.75,m.x*.65+n.x*.35)); diffuseColor.rgb*=1.-crack*vec3(.22,.28,.36)*(.35+m.y); diffuseColor.rgb*=1.-pit*vec3(.5,.6,.7);
     wave=(soft(vRoom*38.)-.5)*.11+(n-.5)*.05; }`;
 export function daylit(m, sky, sun, { mirror, alive } = {}) {
-  const glazed = m.name === "faience";
+  const glazed = m.name === "faience", easel = m.name === "unfinished";
   m.lightMap = sky; m.lightMapIntensity = 1; m.envMapIntensity = 1;
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, light, probe, alive ?? {}, { sunMap: { value: sun } }, mirror ? { flatMap: { value: mirror.texture }, flatMatrix: { value: mirror.matrix } } : {});
+    Object.assign(s.uniforms, light, probe, alive ?? {}, easel ? work : {}, { sunMap: { value: sun } }, mirror ? { flatMap: { value: mirror.texture }, flatMatrix: { value: mirror.matrix } } : {});
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vRoom;${mirror ? "varying vec4 vFlat; uniform mat4 flatMatrix;" : ""}${alive ? BODY_PARS : ""}`)
       .replace("#include <begin_vertex>", alive ? BODY : "#include <begin_vertex>").replace("#include <beginnormal_vertex>", alive ? BODY_NORMAL : "#include <beginnormal_vertex>").replace("#include <project_vertex>", `#include <project_vertex>\nvRoom=(modelMatrix*vec4(transformed,1.)).xyz;${mirror ? "vFlat=flatMatrix*vec4(vRoom,1.);" : ""}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-      ${LEAVES} varying vec3 vRoom; uniform sampler2D sunMap; uniform float uSky,uSun,uDark,uTime; uniform vec3 uProbe;
-      ${mirror ? "varying vec4 vFlat; uniform sampler2D flatMap; uniform float uFlat;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform float uWho; uniform sampler2D uFace,uWeave; uniform vec4 uFaceB,uFaceC; uniform vec3 uSkin;" + FACE_PARS : ""}${glazed ? GRAIN : ""}`)
+      ${LEAVES} varying vec3 vRoom; uniform sampler2D sunMap; uniform float uSky,uSun,uDark,uTime; uniform vec3 uProbe; uniform vec4 uGlow[5]; uniform vec3 uGlowR[5];
+      ${mirror ? "varying vec4 vFlat; uniform sampler2D flatMap; uniform float uFlat;" : ""}${alive ? "varying vec3 vBody; varying vec3 vSide; uniform float uWho; uniform sampler2D uFace,uWeave; uniform vec4 uFaceB,uFaceC; uniform vec3 uSkin;" + FACE_PARS : ""}${glazed ? GRAIN : ""}${easel ? WORK_PARS : ""}`)
       .replace("#include <map_fragment>", `#include <map_fragment>
         ${m.name === "plaster" ? "{ float g=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 lime=vec3(.66,.622,.548); diffuseColor.rgb=mix(lime*(.62+.38*g/.40),diffuseColor.rgb,.34); }   // old limewash: stains, but not dirt" : ""}${m.name === "blue" ? "diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),diffuseColor.rgb,1.22)*vec3(.88,.95,1.08);" : ""}
-        ${alive ? CLOTH : ""}${glazed ? GLAZE : ""}`)
+        ${alive ? CLOTH : ""}${glazed ? GLAZE : ""}${easel ? WORK : ""}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0.,-uFaceB.y,0.)).xyz+slope.y*(viewMatrix*vec4(0.,1.,0.,0.)).xyz));" : ""}${glazed ? "normal=normalize(normal+(viewMatrix*vec4(wave,0.)).xyz);" : ""}`)
+      .replace("#include <opaque_fragment>", `for(int i=0;i<5;i++){ if(uGlow[i].w<.002) continue; vec3 q=(vRoom-uGlow[i].xyz)/uGlowR[i]; outgoingLight+=vec3(1.,.62,.26)*(diffuseColor.rgb*1.6+.10)*uGlow[i].w*exp(-2.*dot(q,q)); }
+        #include <opaque_fragment>`)
       .replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
         "reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );",
         `reflectVec = transformDirectionByInverseViewMatrix( reflectVec, viewMatrix );
@@ -79,7 +83,7 @@ ${alive ? "normal=normalize(normal+cloth*.8*(slope.x*(viewMatrix*vec4(uFaceB.x,0
           for(int i=-1;i<=1;i++)for(int j=-2;j<=2;j++){ float k=exp(-float(i*i)*.6-float(j*j)*.35); c+=k*textureLod(flatMap,fu+vec2(float(i)*1.6,float(j)*2.6)*px*exp2(lod)*.7,lod); w+=k; }
           c/=w; radiance=mix(vec3(1.5,1.62,1.75),c.rgb/max(c.a,.01),smoothstep(.0,.12,c.a))*2.1; }   // samples that fall past the foot of a wall do not count` : ""}`);
   };
-  m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "")+(glazed ? "glazed" : "")+(/^(plaster|blue)$/.test(m.name) ? m.name : "");
+  m.customProgramCacheKey = () => "daylit" + (mirror ? mirror.blur : "") + (alive ? "alive" : "")+(glazed ? "glazed" : "")+(/^(plaster|blue|unfinished)$/.test(m.name) ? m.name : "");
   return m;
 }
 

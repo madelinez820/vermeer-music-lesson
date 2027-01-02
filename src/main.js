@@ -8,6 +8,8 @@ import { Walker } from "./walk.js";
 import { Music } from "./music.js";
 import { Obscura } from "./obscura.js";
 import { dust } from "./dust.js";
+import { Viol, VIOL } from "./viol.js";
+import { paint, work, AT, STAND } from "./canvas.js";
 import { Life, bodyUniforms } from "./life.js";
 
 const $ = q => document.querySelector(q), canvas = $("#view"), clamp = THREE.MathUtils.clamp, ease = t => t * t * (3 - 2 * t);
@@ -19,7 +21,7 @@ const main = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samp
 const glow = [0, 1].map(() => new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }));
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flatCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false;
 const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(quad, flatCam); };
-const glassOn = { value: 0 }; let quality = 1, slow = 16, frames = 0, drape, faced = false, vw = 1, vh = 1, enter = 0, entered = false, floor, glass, obscura, motes, sun = 0, exposure = 1, booth = 0, clock = 0, sinceIn = 0, life;
+const glassOn = { value: 0 }; let quality = 1, slow = 16, frames = 0, drape, faced = false, vw = 1, vh = 1, enter = 0, entered = false, floor, glass, obscura, motes, sun = 0, exposure = 1, booth = 0, clock = 0, sinceIn = 0, life, viol, street, weather = null, aim = null;
 
 const exr = f => new EXRLoader().loadAsync(f).then(t => { t.channel = 1; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; });
 const pic = f => new THREE.TextureLoader().loadAsync(f).then(t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
@@ -37,10 +39,10 @@ function body(n) {
 }
 
 async function load() {
-  const painting = await pic("room/painting.jpg"); finish.uniforms.tPaint.value = painting; finish.uniforms.uMix.value = 1; canvas.classList.add("ready"); $("#label").hidden = false;
+  const painting = await pic("room/painting.jpg"); finish.uniforms.tPaint.value = work.uReal.value = painting; finish.uniforms.uMix.value = 1; canvas.classList.add("ready"); $("#label").hidden = false;
   for (const n of ["woman", "man"]) faces[n] = await pic(`room/face_${n}.jpg`);
   faces.weave = await pic("room/weave.jpg"); faces.weave.colorSpace = THREE.NoColorSpace; faces.weave.wrapS = faces.weave.wrapT = THREE.RepeatWrapping;
-  const parts = ["shell", "props", "studio", "people"], [gltf, street, , ...maps] = await Promise.all([new GLTFLoader().loadAsync("room/room.glb"), pic("room/street.jpg"), music.load(), ...parts.flatMap(p => [exr(`room/${p}_sky.exr`), exr(`room/${p}_sun.exr`)])]);
+  const parts = ["shell", "props", "studio", "people"], [gltf, view, , ...maps] = await Promise.all([new GLTFLoader().loadAsync("room/room.glb"), pic("room/street.jpg"), music.load(), ...parts.flatMap(p => [exr(`room/${p}_sky.exr`), exr(`room/${p}_sun.exr`)])]);
   const maps2 = Object.fromEntries(parts.map((p, i) => [p, maps.slice(i * 2, i * 2 + 2)])), room = gltf.scene; scene.add(room); room.updateMatrixWorld(true);
   floor = new Flat(new THREE.Vector3(0, .004, 0), new THREE.Vector3(0, 1, 0), 512, 1.4); floor.hide = [];
   const seen = new Map();
@@ -57,17 +59,19 @@ async function load() {
     if (!seen.has(id)) { const m = o.material.clone(); m.name = o.material.name; for (const t of [m.map, m.normalMap]) if (t) t.anisotropy = 8; if (m.normalMap && /plaster|carpet|blue|canvas/.test(m.name)) m.normalScale.setScalar(1.3); seen.set(id, daylit(m, maps2[part][0], maps2[part][1], { mirror: tile ? floor : null, alive: part === "people" ? body(m.name) : null })); }
     o.material = seen.get(id); if (tile || (part === "shell" && /^blackcloth$/.test(o.material.name))) floor.hide.push(o);   // stone and the joints between
   });
-  const out = new THREE.Mesh(new THREE.PlaneGeometry(13, 16.1), new THREE.MeshBasicMaterial({ map: street, color: new THREE.Color(1.75, 1.75, 1.75), fog: false })); out.rotation.y = Math.PI / 2; out.position.set(-11, 2.1, 3); scene.add(out);
+  const out = street = new THREE.Mesh(new THREE.PlaneGeometry(13, 16.1), new THREE.MeshBasicMaterial({ map: view, color: new THREE.Color(1.75, 1.75, 1.75), fog: false })); out.rotation.y = Math.PI / 2; out.position.set(-11, 2.1, 3); scene.add(out);
   // hairline gaps between floor and walls look out on brickwork, not on the sky (the window side stays open)
   const bricks = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.5, 6.8), [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshBasicMaterial({ color: 0x0b0907, side: THREE.BackSide, visible: i !== 1 }))); bricks.position.set(2.62, 1.55, 3.2); bricks.raycast = () => {}; scene.add(bricks);
   const lid = new THREE.Mesh(new THREE.BoxGeometry(6.2, .1, 7.4), new THREE.MeshBasicMaterial({ color: 0x050403 })); lid.position.set(2.7, 3.24, 3.2); scene.add(lid);   // no daylight between the boards
   const lens = new THREE.Mesh(new THREE.CircleGeometry(.027, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .82, .68) })); lens.position.set(EYE.x, EYE.y, EYE.z + .046); scene.add(lens);   // the lit glass, seen from the dark side
-  drape = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.3), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { k: { value: 0 } }, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: "varying vec2 v; uniform float k; void main(){ float x=v.x*46.+sin(v.y*3.)*.5+sin(v.x*17.)*1.6, f=.5+.5*sin(x); gl_FragColor=vec4(vec3(1.,.93,.84)*(.0006+.0016*f*f*f),smoothstep(0.,.35,k)); }" })); drape.position.set(2.232, 1.12, 5.95); drape.rotation.y = -Math.PI / 2; scene.add(drape);   // falls shut behind you
-  music.measure(); life = new Life(bodies.woman, bodies.man, music); obscura = new Obscura(painting); scene.add(obscura.screen); motes = dust(); scene.add(motes);
+  drape = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 2.3), new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { k: { value: 0 }, g: { value: 0 } }, vertexShader: "varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: "varying vec2 v; uniform float k,g; void main(){ float x=v.x*46.+sin(v.y*3.)*.5+sin(v.x*17.)*1.6, f=.5+.5*sin(x); gl_FragColor=vec4(vec3(1.,.93,.84)*(.0006+.0016*f*f*f)+vec3(1.,.62,.26)*.012*g*(.3+.7*f)*exp(-9.*dot(v-vec2(.5,.52),(v-vec2(.5,.52))*vec2(1.,3.))),smoothstep(0.,.35,k)); }" })); drape.position.set(2.232, 1.12, 5.95); drape.rotation.y = -Math.PI / 2; scene.add(drape);   // falls shut behind you
+  music.measure(); light.uGlow.value[0].copy(music.middle()).w = 0; light.uGlowR.value[0].set(.62, .20, .26); light.uGlow.value[1].set(EYE.x, EYE.y, EYE.z - .02, 0); light.uGlowR.value[1].set(.34, .34, .2);
+  [[VIOL, [.45, .16, .5]], [AT, [.42, .48, .42]], [new THREE.Vector3(-.12, 1.9, 3.08), [.3, .95, .75]]].forEach(([p, r], i) => { light.uGlow.value[i + 2].set(p.x, p.y, p.z, 0); light.uGlowR.value[i + 2].set(...r); });
+  viol = new Viol(music); scene.add(viol.blur); life = new Life(bodies.woman, bodies.man, music); obscura = new Obscura(painting); scene.add(obscura.screen); motes = dust(); scene.add(motes);
   scene.environment = takeProbe(renderer, scene); scene.background.multiplyScalar(2.3); out.material.color.multiplyScalar(1.35);   // the day outside is far brighter than the room
   resize(); await warm(); $("#enter").textContent = "Step inside"; $("#enter").disabled = false; $("#enter").onclick = go; addEventListener("keydown", e => { if (e.code === "Enter" && !entered && e.target !== $("#sound")) go(); });
-  if (import.meta.env.DEV) window.__v = { life, bodies, walker, music, light, finish, scene, camera, renderer, obscura, go, get quality() { return quality; }, get sun() { return sun; }, force: {}, set enter(v) { enter = v; } };
+  if (import.meta.env.DEV) window.__v = { ray, drape, viol, paint, work, set weather(v) { weather = v; }, life, bodies, walker, music, light, finish, scene, camera, renderer, obscura, go, get quality() { return quality; }, get sun() { return sun; }, force: {}, set enter(v) { enter = v; } };
 }
 /** Draw every view once behind the painting, so nothing has to be prepared at the moment you step in. */
 async function warm() {
@@ -89,9 +93,15 @@ function say(t, s) { hint.textContent = t; hint.classList.add("on"); clearTimeou
 const ray = new THREE.Raycaster();
 walker.pick = (e, looking) => {   // looking: the mouse only passes over it
   ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
-  const h = ray.intersectObjects(scene.children, true).find(q => q.object.visible && q.object.isMesh); if (!h) return null;
-  let o = h.object; while (o && !o.userData.midi) o = o.parent; if (o) { if (!looking) music.press(o.userData.midi); return looking; }
+  const h = ray.intersectObjects(scene.children, true).find(q => q.object.visible && q.object.isMesh);
+  if (!h || h.object === street || (h.point.x < -.02 && h.point.y > 1.02 && /^(lead|iron|window)$/.test(h.object.material.name))) { if (!looking) { weather = sun > .5 ? 0 : 1; aired = true; } return looking; }   // a window, or the sky through it: send the clouds over, or away
+  let o = h.object; while (o && !o.userData.midi) o = o.parent; if (o) { if (!looking) { music.press(o.userData.midi); played = true; } return looking; }
   if (h.object === obscura.screen) { if (!looking) obscura.overlay = !obscura.overlay; return looking; }
+  const s = viol.find(h); if (s >= 0) { if (!looking) { viol.pluck(s); plucked = true; } return looking; }
+  if (h.object.material.name === "unfinished") {   // step up to the easel and watch
+    if (looking) return true; if (!paint.busy) { paint.start(); setTimeout(() => say("Vermeer worked in layers: a rough sketch in paint, then light and dark, then colour, then detail.", 11), 2500); } painted = true;
+    const from = camera.position.distanceTo(AT) > 1.9 ? STAND : camera.position, turn = Math.atan2(from.x - AT.x, from.z - AT.z); aim = { yaw: turn + 2 * Math.PI * Math.round((walker.ty - turn) / (2 * Math.PI)), pitch: -Math.atan2(1.58 - AT.y, Math.hypot(from.x - AT.x, from.z - AT.z)), looked: walker.looked }; return from === STAND ? STAND.clone() : null;
+  }
   if (!inBooth(camera.position) && h.point.z > EYE.z - .08 && h.point.x > .6 && h.point.x < 2.4 && h.point.y > .1) return new THREE.Vector3(1.42, 0, 5.90);   // the dark room: go round and in
   if (h.object === drape) return new THREE.Vector3(2.7, 0, 5.80);
   return h.point.add(ray.ray.direction.clone().setY(0).normalize().multiplyScalar(h.point.y < .05 ? 0 : -.95));   // walk to the floor you clicked, or stop short of a thing
@@ -119,15 +129,16 @@ renderer.setAnimationLoop(now => {
   if (scene.environment) pace(now - last); const dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt; const u = finish.uniforms, dbg = window.__v?.force ?? {};
   if (entered && enter < 1) enter = Math.min(1, enter + dt / 6.5);
   const open = clamp(enter / .62, 0, 1), step = ease(clamp((enter - .5) / .5, 0, 1)); u.uMix.value = 1 - open; if (entered && enter < 1) walker.pos.z = EYE.z - .42 * step; if (enter > .55) sinceIn += dt; if (enter >= 1) walker.on = true;   // out through the front of the dark room
+  if (aim) { const k = 1 - Math.exp(-dt * 1.8); if (walker.looked !== aim.looked || Math.abs(aim.yaw - walker.ty) < .004) aim = null; else { walker.ty += (aim.yaw - walker.ty) * k; walker.tp += (aim.pitch - walker.tp) * k; } }   // turn to what you clicked, unless you look away
   walker.frame(dt); lens(step); camera.updateMatrixWorld();
   if (!floor || !scene.environment) { u.uAir.value = 0; pass(finish, null); return; }
   // clouds: the picture opens under an even sky, then the sun finds the windows
-  const c = Math.sin(clock * .11) + .7 * Math.sin(clock * .047 + 1.3) + .4 * Math.sin(clock * .23 + .4), want = sinceIn < 7 ? 0 : sinceIn < 40 ? 1 : clamp(.62 + c * .62, 0, 1);
+  const c = Math.sin(clock * .11) + .7 * Math.sin(clock * .047 + 1.3) + .4 * Math.sin(clock * .23 + .4), want = weather ?? (sinceIn < 7 ? 0 : sinceIn < 40 ? 1 : clamp(.62 + c * .62, 0, 1));
   sun += ((dbg.sun ?? want) - sun) * (dbg.sun != null ? 1 : 1 - Math.exp(-dt * .7)); light.uSun.value = sun; light.uSky.value = 1 - .45 * sun; light.uTime.value = clock;
   const inside = inBooth(camera.position); if (inside && !faced) { faced = true; walker.ty = Math.PI * (2 * Math.round((walker.ty - Math.PI) / (2 * Math.PI)) + 1) + .03; walker.tp = -.06; } if (!inside && booth < .02) faced = false; booth += ((inside ? 1 : 0) - booth) * (1 - Math.exp(-dt * 2.2)); light.uDark.value = booth;
   const wantE = (inside ? 11 : 1.18 - .08 * sun); exposure = dbg.exp ?? Math.exp(Math.log(exposure) + (Math.log(wantE) - Math.log(exposure)) * (1 - Math.exp(-dt * (wantE > exposure ? .55 : 1.9))));
   music.frame(camera, inside ? 900 : entered ? 19000 : 500, entered ? ease(clamp(enter * 1.5, 0, 1)) : 0, dt);
-  life.seen = sinceIn > 2; life.frame(dt, camera.position, inside);
+  beckon(inside, dt); viol.frame(dt); paint.frame(dt); life.seen = sinceIn > 2; life.frame(dt, camera.position, inside);
   renderer.info.reset(); motes.material.uniforms.uSun.value = sun; motes.material.uniforms.uTime.value = clock; motes.material.uniforms.uPx.value = vh;
   light.uFlat.value = 0; motes.visible = false;
   glassOn.value = 0; if (inside) { glassOn.value = +(glass.render(renderer, scene, obscura.cam, glass.hide) !== false); } if (inside || obscura.first) obscura.expose(renderer, scene, booth, dt); obscura.screen.visible = inside; drape.visible = inside; drape.material.uniforms.k.value = booth;
@@ -139,6 +150,15 @@ renderer.setAnimationLoop(now => {
   u.uSun.value = sun; u.uSky.value = light.uSky.value; u.uExp.value = exposure; u.uTime.value = clock; u.uAir.value = 1; pass(finish, null);
   if (sinceIn > 0) guide(inside);
 });
+
+/** A slow warm pulse on what you can click next. Each one stops once you have used it. */
+const lit = Array(7).fill(0); let played = false, been = false, plucked = false, painted = false, aired = false;
+function beckon(inside, dt) {
+  been ||= inside; const pulse = i => walker.calm ? .7 : .55 - .45 * Math.cos(clock * 1.75 - i * 1.3), out = sinceIn > 8 && !inside;   // out of step, so the room does not blink as one
+  [!played, !been, !plucked, !painted, !aired].map(q => q && out).concat(inside && booth > .9 && !laid, inside && laid).forEach((on, i) => { lit[i] += (on - lit[i]) * (1 - Math.exp(-dt * 1.6)); });
+  [4, 1, 3, .5, 1].forEach((k, i) => { light.uGlow.value[i].w = inside ? 0 : lit[i] * pulse(i) * k; });   // never in the picture the lens throws
+  obscura.screen.material.uniforms.uGlow.value = lit[5] * pulse(0); drape.material.uniforms.g.value = lit[6] * pulse(0);
+}
 
 let told = 0, laid = false, leave = 0;
 const leaving = ms => { clearTimeout(leave); leave = setTimeout(() => { if (inBooth(camera.position)) say("To leave, click the curtain on your left", 7); }, ms); };
